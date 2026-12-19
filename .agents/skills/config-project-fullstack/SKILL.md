@@ -55,6 +55,10 @@ Exit code `0` and a final `SUCCESS:` line mean the project is created **and** ve
 - **Failure at a later step:** the last line reads `FAILED at step N/13: <reason>`. Report that line. Don't try to finish the remaining steps by hand: the half-created folder is left in place for inspection, and a re-run refuses to overwrite it. Ask the user before deleting that half-created folder (only the one this run created), then run the script again.
 - **If you used `--skip-verify`:** say so, and say that lint, tests and the server check were not run.
 
+## Maintaining this skill
+
+`README.md` in this folder is the human-facing guide, written in Portuguese. Whenever you change `SKILL.md` or `scripts/setup-project.mjs`, update `README.md` in the same commit. That covers the options, the steps table, the error table, the "Ajustes" table, and a new row in "Histórico de mudanças" with the date and commit hash.
+
 ## Notes
 
 - The generators run with `@latest`, so each new project gets the current Next/Nest/Turbo versions. The *process* is deterministic, but the versions are not frozen.
