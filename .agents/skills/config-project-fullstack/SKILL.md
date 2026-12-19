@@ -20,15 +20,19 @@ node .agents/skills/config-project-fullstack/scripts/setup-project.mjs --name <p
 | `--name` | `meu-projeto` | Folder name / root package name. Lowercase npm-valid name. |
 | `--namespace` | none | npm scope applied to **every** workspace package at the end (`@acme` -> `@acme/frontend`, `@acme/backend`, `@acme/ui`, `@acme/eslint-config`, `@acme/typescript-config`). `acme` is accepted and normalised to `@acme`. |
 | `--dir` | current directory | Parent folder in which `<name>/` is created. |
-| `--skip-verify` | off | Skip the runtime checks (build + start both servers). Use it only if the user asks, or if ports 3000/4000 are legitimately busy. |
+| `--skip-verify` | off | Skip all of step 13 (lint, type check, tests, the `.env` check and starting both servers). Use it only if the user asks for it. |
 
-Get the project name and the namespace from the user's request. If no name is given, use the default. If no namespace is given, don't pass one; the template's names stay as they are (`frontend`, `backend`, `@repo/*`).
+Get the project name and the namespace from the user's request. If no namespace is given, don't pass one; the template's names stay as they are (`frontend`, `backend`, `@repo/*`).
+
+If no name is given, use the default (`meu-projeto`), but first check whether `<parent>/meu-projeto` already exists. It usually does, because it is the user's working project. In that case, ask the user for a name instead of running the script.
+
+Before running, also check that ports 3000 and 4000 are free. They are often busy because the user's existing project is running `npm run dev`. If they are, tell the user and ask whether to stop that process or to run with `--skip-verify`. Never kill a process the user started without asking.
 
 A full run takes several minutes (network installs plus a Next.js first compile), so give it a generous timeout of about 15 minutes, or run it in the background.
 
 ## What the script does (in order)
 
-1. **Preflight:** Node >= 20, npm present, target folder does **not** exist (it never overwrites), ports 3000/4000 free.
+1. **Preflight:** Node >= 20, npm present, target folder does **not** exist (it never overwrites), and ports 3000/4000 free (unless `--skip-verify`).
 2. `npx create-turbo@latest <name> -m npm`
 3. Deletes everything in `apps/` (with a guard that refuses to delete anything outside `apps/`).
 4. `npx create-next-app@latest frontend --yes --src-dir --use-npm` (in `apps/`)
@@ -47,7 +51,9 @@ Exit code `0` and a final `SUCCESS:` line mean the project is created **and** ve
 ## After it runs
 
 - **Success:** tell the user where the project is, which package names it ended up with, and that `npm run dev` in the project root starts both apps (frontend http://localhost:3000, backend http://localhost:4000).
-- **Failure:** the last line reads `FAILED at step N/13: <reason>`. Report that line. Don't try to finish the remaining steps by hand: the half-created folder is left in place for inspection, and a re-run refuses to overwrite it. Ask the user before deleting it, then re-run the script.
+- **Failure at step 1 (preflight):** nothing was created. Report the reason: the folder already exists, a port is busy, or a name or namespace is invalid. Fix the input with the user, for example with another `--name`, then run the script again. If the target folder already exists, it is an existing project. **Never offer to delete it.**
+- **Failure at a later step:** the last line reads `FAILED at step N/13: <reason>`. Report that line. Don't try to finish the remaining steps by hand: the half-created folder is left in place for inspection, and a re-run refuses to overwrite it. Ask the user before deleting that half-created folder (only the one this run created), then run the script again.
+- **If you used `--skip-verify`:** say so, and say that lint, tests and the server check were not run.
 
 ## Notes
 

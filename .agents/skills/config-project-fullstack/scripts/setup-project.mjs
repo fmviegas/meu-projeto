@@ -566,7 +566,7 @@ async function main() {
     await verifyDevServers(projectDir);
   } else info('skipped');
 
-  console.log(`\nSUCCESS: ${projectDir}`);
+  console.log(`\nSUCCESS${opts.verify ? '' : ' (created; runtime verification SKIPPED: lint, tests and servers not checked)'}: ${projectDir}`);
   console.log(`  frontend: http://localhost:${FRONTEND_PORT}  (apps/frontend, ${names.find((n) => n.endsWith('frontend'))})`);
   console.log(`  backend : http://localhost:${BACKEND_PORT}  (apps/backend,  ${names.find((n) => n.endsWith('backend'))})`);
   console.log(`  start both: cd ${path.relative(process.cwd(), projectDir) || '.'} && npm run dev`);
