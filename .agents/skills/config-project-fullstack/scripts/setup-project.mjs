@@ -281,6 +281,43 @@ function renameNamespace(projectDir, ns) {
   return { map, scoped };
 }
 
+// ---------------------------------------------------------------- .gitignore fixes
+/** Insert `line` into a .gitignore if absent: right after the last line matching `afterRe`, else at the end. */
+function ensureGitignoreLine(file, line, afterRe, comment) {
+  const src = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  const lines = src.replace(/\r\n/g, '\n').split('\n');
+  if (lines.some((l) => l.trim() === line)) return false;
+  let idx = -1;
+  if (afterRe) lines.forEach((l, i) => { if (afterRe.test(l.trim())) idx = i; });
+  if (idx >= 0) lines.splice(idx + 1, 0, line);
+  else {
+    while (lines.length && lines[lines.length - 1] === '') lines.pop();
+    lines.push('', ...(comment ? [comment] : []), line);
+  }
+  fs.writeFileSync(file, lines.join('\n').replace(/\n*$/, '\n'), 'utf8');
+  return true;
+}
+
+const GIT_EXPECTATIONS = [
+  ['apps/frontend/.env', true],
+  ['apps/backend/.env', true],
+  ['apps/frontend/.env.example', false],
+  ['apps/backend/.env.example', false],
+  ['apps/backend/tsconfig.build.tsbuildinfo', true],
+];
+
+/** If the project sits in a git work tree, assert what git ignores. Returns false when there is no repo. */
+function verifyGitIgnores(projectDir) {
+  const inRepo = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: projectDir, encoding: 'utf8' });
+  if (inRepo.status !== 0 || inRepo.stdout.trim() !== 'true') return false;
+  for (const [rel, shouldIgnore] of GIT_EXPECTATIONS) {
+    const r = spawnSync('git', ['check-ignore', '-q', rel], { cwd: projectDir });
+    const ignored = r.status === 0;
+    if (ignored !== shouldIgnore) fail(`git would ${ignored ? 'IGNORE' : 'TRACK'} ${rel}; expected it to be ${shouldIgnore ? 'ignored' : 'tracked'}.`);
+  }
+  return true;
+}
+
 // ---------------------------------------------------------------- dev-server verification
 function killTree(child) {
   if (!child || child.exitCode !== null) return;
@@ -435,11 +472,19 @@ async function main() {
   writeJson(bpkgPath, bpkg);
   info('added "dev": "nest start --watch" to apps/backend/package.json');
 
-  step('Create .env.example and .env files');
+  step('Create .env.example and .env files (+ .gitignore fixes)');
   for (const [dir, content, label] of [[frontendDir, FRONTEND_ENV, 'frontend'], [backendDir, BACKEND_ENV, 'backend']]) {
     fs.writeFileSync(path.join(dir, '.env.example'), content, 'utf8');
     fs.copyFileSync(path.join(dir, '.env.example'), path.join(dir, '.env'));
     info(`apps/${label}/.env.example + .env -> ${content.trim()}`);
+  }
+  // create-next-app's .gitignore has ".env*", which also hides .env.example: re-include it.
+  if (ensureGitignoreLine(path.join(frontendDir, '.gitignore'), '!.env.example', /^\.env\*?$/)) {
+    info('apps/frontend/.gitignore: added "!.env.example" (".env*" was hiding the example file)');
+  }
+  // `nest new -g` creates no .gitignore and the root one misses TypeScript incremental build info.
+  if (ensureGitignoreLine(path.join(projectDir, '.gitignore'), '*.tsbuildinfo', null, '# TypeScript incremental build info')) {
+    info('.gitignore: added "*.tsbuildinfo" (backend build artifact)');
   }
 
   step('Install workspace dependencies from the root (links apps into the monorepo)');
@@ -479,6 +524,11 @@ async function main() {
       if (fs.readFileSync(path.join(dir, f), 'utf8') !== content) fail(`${path.relative(projectDir, path.join(dir, f))} content mismatch`);
     }
   }
+  const fgi = fs.readFileSync(path.join(frontendDir, '.gitignore'), 'utf8').split(/\r?\n/);
+  if (!fgi.includes('!.env.example')) fail('apps/frontend/.gitignore does not re-include .env.example');
+  if (!fs.readFileSync(path.join(projectDir, '.gitignore'), 'utf8').split(/\r?\n/).includes('*.tsbuildinfo')) fail('.gitignore does not ignore *.tsbuildinfo');
+  if (verifyGitIgnores(projectDir)) info('git: .env ignored, .env.example tracked, *.tsbuildinfo ignored');
+  else info('git: project is not inside a git repository (ignore rules checked as text only)');
   if (opts.namespace) {
     for (const pj of workspacePackageJsons(projectDir)) {
       const n = readJson(pj).name;

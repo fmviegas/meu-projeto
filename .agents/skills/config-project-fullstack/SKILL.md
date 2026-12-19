@@ -36,10 +36,10 @@ A full run takes several minutes (network installs plus a Next.js first compile)
 6. `nest new backend -g -p npm` (in `apps/`)
 7. `npm install @nestjs/config` (in `apps/backend`)
 8. Writes `apps/backend/src/app.module.ts` (`ConfigModule.forRoot({ isGlobal: true })`) and `src/main.ts` (`enableCors()`, `process.env.PORT ?? 4000`), and adds `"dev": "nest start --watch"`. If the generated Nest project is ESM (`"type": "module"`, which is what Nest CLI 12+ produces), relative imports get a `.js` suffix (`'./app.module.js'`). Without that suffix `nest build` fails with `TS2307: Cannot find module './app.controller'`.
-9. Creates `apps/frontend/.env.example` (`NEXT_PUBLIC_API_URL=http://localhost:4000`) and `apps/backend/.env.example` (`PORT=4000`), and copies each to `.env`.
+9. Creates `apps/frontend/.env.example` (`NEXT_PUBLIC_API_URL=http://localhost:4000`) and `apps/backend/.env.example` (`PORT=4000`), and copies each to `.env`. It also fixes two `.gitignore` gaps in the generated code: it adds `!.env.example` to `apps/frontend/.gitignore`, because create-next-app's `.env*` rule would hide the example file, and it adds `*.tsbuildinfo` to the root `.gitignore`, because `nest new -g` creates no `.gitignore` and the backend build leaves that artifact behind.
 10. Removes the nested lockfiles left behind by the generators and runs `npm install` at the root, so the npm workspaces share one lockfile.
 11. **If you passed `--namespace`:** renames every workspace package and updates every reference to it (dependency keys, imports, `tsconfig` `extends`, ESLint configs, READMEs). It then reinstalls and fails if any old name is still referenced. This runs after all the generators, so it can't interfere with them.
-12. Checks that every written file matches exactly.
+12. Checks that every written file matches exactly. If the project is inside a git repository, it also asks git (`git check-ignore`) to confirm that `.env` files are ignored, `.env.example` files are tracked and `*.tsbuildinfo` is ignored.
 13. **Runtime check:** builds the backend and proves that `ConfigService.get('PORT') === '4000'` with no `PORT` in the environment, which means the value really came from `.env`. Then it starts `npm run dev` (turbo), waits for HTTP 200 on `:3000` and `:4000`, checks the CORS header, and stops the servers.
 
 Exit code `0` and a final `SUCCESS:` line mean the project is created **and** verified.
