@@ -2,3 +2,5 @@
 # A fonte versionada é .agents/skills; recrie o link após clonar:
 #   New-Item -ItemType Junction -Path .claude\skills\config-project-fullstack -Target "$PWD\.agents\skills\config-project-fullstack"
 .claude/skills/config-project-fullstack
+# Junction para .agents/skills/config-new-module (recrie como acima, trocando o nome).
+.claude/skills/config-new-module
