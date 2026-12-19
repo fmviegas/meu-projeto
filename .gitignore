@@ -1,0 +1,4 @@
+# Junction (link de diretório do Windows) para .agents/skills/config-project-fullstack.
+# A fonte versionada é .agents/skills; recrie o link após clonar:
+#   New-Item -ItemType Junction -Path .claude\skills\config-project-fullstack -Target "$PWD\.agents\skills\config-project-fullstack"
+.claude/skills/config-project-fullstack
