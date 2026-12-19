@@ -53,7 +53,7 @@ async function bootstrap() {
     await app.listen(process.env.PORT ?? ${BACKEND_PORT});
 }
 
-bootstrap();
+void bootstrap();
 `;
 
 const FRONTEND_ENV = `NEXT_PUBLIC_API_URL=http://localhost:${BACKEND_PORT}\n`;
@@ -497,6 +497,19 @@ async function main() {
       info(`removed nested lockfile ${path.relative(projectDir, nestedLock)}`);
     }
   }
+  // create-turbo pins TypeScript 7 at the root, create-next-app uses TypeScript 5 in the frontend.
+  // npm hoists ts-api-utils (used by the frontend's typescript-eslint) to the root, where it
+  // loads the root TypeScript 7, whose JS API breaks it: "Cannot read properties of undefined
+  // (reading 'Intrinsic')" on `eslint`. Aligning the ROOT typescript with the frontend fixes it;
+  // packages that pin their own version (packages/ui: 7.x, backend: 6.x) keep theirs, nested.
+  const rootPkgPath = path.join(projectDir, 'package.json');
+  const rootPkg = readJson(rootPkgPath);
+  const frontendTs = readJson(path.join(frontendDir, 'package.json')).devDependencies?.typescript;
+  if (frontendTs && rootPkg.devDependencies?.typescript && rootPkg.devDependencies.typescript !== frontendTs) {
+    info(`root devDependencies.typescript: ${rootPkg.devDependencies.typescript} -> ${frontendTs} (same as apps/frontend, keeps typescript-eslint working)`);
+    rootPkg.devDependencies.typescript = frontendTs;
+    writeJson(rootPkgPath, rootPkg);
+  }
   run(['npm', 'install'], projectDir);
 
   step(opts.namespace ? `Rename workspace packages to namespace ${opts.namespace}` : 'Namespace rename (skipped: no --namespace)');
@@ -527,6 +540,9 @@ async function main() {
   const fgi = fs.readFileSync(path.join(frontendDir, '.gitignore'), 'utf8').split(/\r?\n/);
   if (!fgi.includes('!.env.example')) fail('apps/frontend/.gitignore does not re-include .env.example');
   if (!fs.readFileSync(path.join(projectDir, '.gitignore'), 'utf8').split(/\r?\n/).includes('*.tsbuildinfo')) fail('.gitignore does not ignore *.tsbuildinfo');
+  const tsRoot = readJson(path.join(projectDir, 'package.json')).devDependencies?.typescript;
+  const tsFront = readJson(path.join(frontendDir, 'package.json')).devDependencies?.typescript;
+  if (tsRoot && tsFront && tsRoot !== tsFront) fail(`root typescript (${tsRoot}) differs from apps/frontend (${tsFront}); frontend lint would break`);
   if (verifyGitIgnores(projectDir)) info('git: .env ignored, .env.example tracked, *.tsbuildinfo ignored');
   else info('git: project is not inside a git repository (ignore rules checked as text only)');
   if (opts.namespace) {
@@ -539,8 +555,13 @@ async function main() {
   info(`workspace packages: ${names.join(', ')}`);
   info('all files match the expected configuration');
 
-  step(opts.verify ? 'Verify runtime (backend reads .env, servers on 3000/4000)' : 'Runtime verification (skipped: --skip-verify)');
+  step(opts.verify ? 'Verify runtime (lint, types, tests, backend reads .env, servers on 3000/4000)' : 'Runtime verification (skipped: --skip-verify)');
   if (opts.verify) {
+    run(['npm', 'run', 'lint'], projectDir);
+    run(['npm', 'run', 'check-types'], projectDir);
+    run(['npm', 'test'], backendDir);
+    run(['npm', 'run', 'test:e2e'], backendDir);
+    info('lint, check-types and backend unit + e2e tests passed');
     verifyBackendEnv(backendDir);
     await verifyDevServers(projectDir);
   } else info('skipped');
