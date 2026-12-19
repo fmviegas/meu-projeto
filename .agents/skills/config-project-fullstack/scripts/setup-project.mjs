@@ -9,7 +9,7 @@
  * and finally verifies the result by actually running both apps.
  *
  * Usage:
- *   node setup-project.mjs [--name projeto-exemplo] [--namespace @acme] [--dir <parent>] [--skip-verify]
+ *   node setup-project.mjs [--name meu-projeto] [--namespace @acme] [--dir <parent>] [--skip-verify]
  *
  * Exit code 0 = project created AND verified. Anything else = failure (message says which step).
  */
@@ -153,7 +153,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------- args
 function parseArgs(argv) {
-  const opts = { name: 'projeto-exemplo', namespace: null, dir: process.cwd(), verify: true };
+  const opts = { name: 'meu-projeto', namespace: null, dir: process.cwd(), verify: true };
   for (let i = 0; i < argv.length; i++) {
     let a = argv[i];
     let val;
@@ -165,7 +165,7 @@ function parseArgs(argv) {
       case '--dir': opts.dir = path.resolve(next()); break;
       case '--skip-verify': opts.verify = false; break;
       case '-h': case '--help':
-        console.log('Usage: node setup-project.mjs [--name projeto-exemplo] [--namespace @acme] [--dir <parent>] [--skip-verify]');
+        console.log('Usage: node setup-project.mjs [--name meu-projeto] [--namespace @acme] [--dir <parent>] [--skip-verify]');
         process.exit(0);
       default: fail(`Unknown argument: ${argv[i]}`);
     }

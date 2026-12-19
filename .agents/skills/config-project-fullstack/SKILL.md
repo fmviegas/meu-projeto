@@ -17,7 +17,7 @@ node .agents/skills/config-project-fullstack/scripts/setup-project.mjs --name <p
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--name` | `projeto-exemplo` | Folder name / root package name. Lowercase npm-valid name. |
+| `--name` | `meu-projeto` | Folder name / root package name. Lowercase npm-valid name. |
 | `--namespace` | none | npm scope applied to **every** workspace package at the end (`@acme` -> `@acme/frontend`, `@acme/backend`, `@acme/ui`, `@acme/eslint-config`, `@acme/typescript-config`). `acme` is accepted and normalised to `@acme`. |
 | `--dir` | current directory | Parent folder in which `<name>/` is created. |
 | `--skip-verify` | off | Skip the runtime checks (build + start both servers). Use it only if the user asks, or if ports 3000/4000 are legitimately busy. |
