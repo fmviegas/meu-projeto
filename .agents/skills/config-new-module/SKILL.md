@@ -1,11 +1,24 @@
 ---
 name: config-new-module
-description: Cria um novo módulo de negócio (ex.: auth, billing, user-profile) em modules/<nome> de um monorepo Turborepo/npm com apps/frontend e apps/backend, de forma determinística a partir de templates (package.json com o namespace, tsconfig.json, jest.config.ts, src/index.ts, src/index.test.ts), liga o módulo como dependência "@<namespace>/<nome>": "*" no frontend e no backend, garante "modules/*" nos workspaces e ts-node na raiz, instala, faz o build e roda os testes do módulo. Use sempre que o usuário pedir para criar, adicionar, gerar ou "configurar" um módulo, pacote de domínio ou módulo de negócio no monorepo, mesmo que diga só "novo módulo auth com namespace @empresa". Exige namespace.
+description: Cria um novo módulo de negócio (ex.: auth, billing, user-profile) em modules/<nome> de um monorepo Turborepo/npm com apps/frontend e apps/backend, de forma determinística a partir de templates (package.json com o namespace, tsconfig.json, jest.config.ts, src/index.ts, src/index.test.ts), liga o módulo como dependência "@<namespace>/<nome>": "*" no frontend e no backend, garante "modules/*" nos workspaces e ts-node na raiz, instala, faz o build e roda os testes do módulo. Também cria o módulo NestJS correspondente em apps/backend/src/modules/<nome> com o Nest CLI, registrado no AppModule e com um controller GET /<nome> que retorna uma mensagem padrão. Use sempre que o usuário pedir para criar, adicionar, gerar ou "configurar" um módulo, pacote de domínio ou módulo de negócio no monorepo, mesmo que diga só "novo módulo auth com namespace @empresa", ou um módulo, controller ou endpoint padrão no backend Nest. Exige namespace (menos quando for só o módulo do backend).
 ---
 
 # config-new-module
 
-Todo o trabalho é feito por um script determinístico, `scripts/new-module.mjs`. **Rode o script; não refaça os passos à mão nem invente outros.** Ele para no primeiro erro com uma mensagem clara, então dá para saber exatamente o que aconteceu.
+Todo o trabalho é feito por dois scripts determinísticos e independentes. **Rode os scripts; não refaça os passos à mão nem invente outros.** Cada um para no primeiro erro com uma mensagem clara, então dá para saber exatamente o que aconteceu.
+
+| Script | O que cria |
+|---|---|
+| `scripts/new-module.mjs` | O módulo de negócio em `modules/<nome>` (pacote `@namespace/nome`). |
+| `scripts/new-nest-module.mjs` | O módulo NestJS em `apps/backend/src/modules/<nome>`, com `GET /<nome>`. |
+
+**Qual rodar:**
+
+- **Módulo novo (padrão):** os dois, na ordem da seção "Como rodar".
+- **Só o módulo do backend**, ou o módulo já existe em `modules/<nome>` e falta o do backend: só o `new-nest-module.mjs`. Ele não usa namespace, então não pergunte.
+- **Só o pacote em `modules/`**, se o usuário disser que não quer o módulo no backend: só o `new-module.mjs`.
+
+As seções abaixo descrevem o `new-module.mjs`, a não ser quando dizem o contrário. O outro está em "Módulo NestJS no backend".
 
 ## Antes de rodar
 
@@ -15,9 +28,20 @@ Todo o trabalho é feito por um script determinístico, `scripts/new-module.mjs`
 
 ## Como rodar
 
+Rode um comando por vez e só siga para o próximo se o anterior terminar com código `0`:
+
 ```bash
+# 1. Confere se o módulo do backend pode ser criado (não cria nada)
+node <caminho-da-skill>/scripts/new-nest-module.mjs --name <nome-do-modulo> [--project <raiz-do-monorepo>] --check
+# 2. Módulo de negócio em modules/<nome>
 node <caminho-da-skill>/scripts/new-module.mjs --name <nome-do-modulo> --namespace @escopo [--project <raiz-do-monorepo>]
+# 3. Módulo NestJS em apps/backend/src/modules/<nome>
+node <caminho-da-skill>/scripts/new-nest-module.mjs --name <nome-do-modulo> [--project <raiz-do-monorepo>]
 ```
+
+O passo 1 evita ficar com o trabalho pela metade: um nome como `config` serve em `modules/`, mas colide com o `ConfigModule` no backend. Se ele falhar só porque falta `npm install`, rode o `npm install` na raiz e repita.
+
+Opções do `new-module.mjs`:
 
 | Opção | Padrão | Significado |
 |---|---|---|
@@ -46,12 +70,26 @@ A instalação e o build (inclusive o `next build` do frontend) levam alguns min
 
 Código de saída `0` e a linha final `SUCCESS:` significam que o módulo foi criado, compilado e testado.
 
+## Módulo NestJS no backend (`new-nest-module.mjs`)
+
+Opções: `--name` (obrigatório), `--project`, `--check` (só a pré-verificação) e `--skip-verify` (pula o build e a chamada ao endpoint; só se o usuário pedir).
+
+1. **Pré-verificação:** nome válido; `apps/backend/src/app.module.ts` existe; Nest CLI instalado; a pasta do módulo, o nome da classe no `app.module.ts` e a rota `/<nome>` ainda não estão em uso.
+2. Roda `nest generate module modules/<nome>` e `nest generate controller modules/<nome> --no-spec`. É o próprio Nest CLI que registra o controller no módulo e o módulo no `AppModule`.
+3. Troca o controller vazio gerado pelo template `assets-nest/controller.ts`: `GET /<nome>` retorna `{ "message": "<nome> module is working" }`.
+4. Confere os dois registros.
+5. Compila o backend, sobe numa porta livre (não mexe em um backend que já esteja na 4000), chama o endpoint e encerra.
+
+Não cria testes nem service: só o módulo e o controller.
+
 ## Depois de rodar
 
-- **Sucesso:** diga onde o módulo ficou, o nome do pacote e como importá-lo (`import { moduleInfo } from '@namespace/nome'`) no frontend ou no backend. Diga também quais arquivos da raiz mudaram (`package.json`, `turbo.json` e os dois `package.json` dos apps).
+- **Sucesso:** diga onde o módulo ficou, o nome do pacote e como importá-lo (`import { moduleInfo } from '@namespace/nome'`) no frontend ou no backend. Diga também quais arquivos da raiz mudaram (`package.json`, `turbo.json` e os dois `package.json` dos apps). Se criou o módulo do backend, diga também a pasta, o endpoint `GET /<nome>` e que o `apps/backend/src/app.module.ts` mudou.
 - **Falha na etapa 1:** nada foi criado. Repasse o motivo e corrija a entrada com o usuário. Se o módulo já existir, é trabalho do usuário: **nunca ofereça apagar.**
-- **Falha numa etapa posterior:** a última linha diz `FAILED at step N/9: <motivo>`. Repasse essa linha e não termine os passos à mão. A pasta do módulo e as edições nos `package.json` ficam no lugar para inspeção. Pergunte antes de desfazê-las (`git checkout` dos JSON e remoção só de `modules/<nome>`, que este run criou).
+- **Falha numa etapa posterior:** a última linha diz `FAILED at step N/9: <motivo>` (`N/5` no `new-nest-module.mjs`). Repasse essa linha e não termine os passos à mão. A pasta do módulo e as edições nos `package.json` ficam no lugar para inspeção. Pergunte antes de desfazê-las (`git checkout` dos JSON e remoção só de `modules/<nome>`, que este run criou). No backend, o que desfazer é `apps/backend/src/modules/<nome>` e a edição no `app.module.ts`.
 
 ## Mudar os templates
 
 Os arquivos do módulo vêm literalmente de `assets/`. Para mudar o que todo módulo novo recebe, edite esses arquivos. Os únicos placeholders são `__NAMESPACE__` (ex.: `@meu-projeto`) e `__MODULE_NAME__` (ex.: `auth`). Todo arquivo dentro de `assets/` é copiado, então um arquivo novo ali passa a ser criado também.
+
+O controller do backend vem de `assets-nest/controller.ts`, com os placeholders `__MODULE_NAME__` e `__CLASS_NAME__` (ex.: `UserProfile`). Ele fica fora de `assets/` de propósito, porque tudo ali é copiado para `modules/<nome>`.
