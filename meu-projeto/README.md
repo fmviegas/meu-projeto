@@ -1,159 +1,95 @@
-# Turborepo starter
+# meu-projeto
 
-This Turborepo starter is maintained by the Turborepo core team.
+Monorepo fullstack com **Next.js** no frontend e **NestJS** no backend, organizado com Turborepo e npm workspaces.
 
-## Using this example
+## Como rodar
 
-Run the following command:
+Você precisa do Node.js e do npm. As versões exigidas estão em `engines` e `devEngines`, no `package.json`.
 
-```sh
-npx create-turbo@latest
+Na primeira vez, instale as dependências e crie os arquivos `.env`, que não vão para o git:
+
+```bash
+npm install
+cp apps/frontend/.env.example apps/frontend/.env
+cp apps/backend/.env.example apps/backend/.env
 ```
 
-## What's inside?
+Depois, sempre a partir desta pasta:
 
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@meu-projeto/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@meu-projeto/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@meu-projeto/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```bash
+npm run dev
 ```
 
-Without global `turbo`, use your package manager:
+O comando sobe os dois apps juntos. Para parar, use `Ctrl+C`.
 
-```sh
-cd my-turborepo
-npx turbo build
-npm exec turbo build
-npm exec turbo build
+| App | Endereço |
+|---|---|
+| Frontend: status dos módulos | http://localhost:3000 |
+| Backend | http://localhost:4000 |
+
+## Estrutura
+
+```
+apps/
+├── frontend/            Next.js (App Router, TypeScript, Tailwind)
+└── backend/             NestJS (configuração pelo .env, CORS ligado)
+modules/                 módulos de negócio, um pacote por pasta
+packages/
+├── ui/                  componentes React compartilhados
+├── eslint-config/       configuração de ESLint compartilhada
+└── typescript-config/   tsconfig compartilhado
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## Variáveis de ambiente
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+| Arquivo | Variável | Para que serve |
+|---|---|---|
+| `apps/frontend/.env` | `NEXT_PUBLIC_API_URL` | Endereço do backend. Fica visível no navegador: não guarde segredos aqui. |
+| `apps/backend/.env` | `PORT` | Porta do backend. |
 
-```sh
-turbo build --filter=docs
-```
+Ao criar uma variável, acrescente-a também ao `.env.example` do mesmo app.
 
-Without global `turbo`:
+## Comandos
 
-```sh
-npx turbo build --filter=docs
-npm exec turbo build --filter=docs
-npm exec turbo build --filter=docs
-```
+Todos rodam na raiz do projeto.
 
-### Develop
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Sobe o frontend e o backend, recarregando a cada alteração |
+| `npm run build` | Build de todos os pacotes |
+| `npm run lint` | Lint de todos os pacotes |
+| `npm run check-types` | Checagem de tipos |
+| `npm run format` | Formata o código com o Prettier |
+| `npm test -w apps/backend` | Testes unitários do backend |
+| `npm run test:e2e -w apps/backend` | Testes de ponta a ponta do backend |
 
-To develop all apps and packages, run the following command:
+## Módulos
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+Cada módulo de negócio tem duas partes:
 
-```sh
-cd my-turborepo
-turbo dev
-```
+- **`modules/<nome>`**: o pacote `@meu-projeto/<nome>`, que o frontend e o backend podem importar.
+- **`apps/backend/src/modules/<nome>`**: o módulo NestJS, com o endpoint `GET /<nome>`.
 
-Without global `turbo`, use your package manager:
+Módulos atuais:
 
-```sh
-cd my-turborepo
-npx turbo dev
-npm exec turbo dev
-npm exec turbo dev
-```
+| Módulo | Pacote | Endpoint |
+|---|---|---|
+| `auth` | `@meu-projeto/auth` | http://localhost:4000/auth |
+| `reports` | `@meu-projeto/reports` | http://localhost:4000/reports |
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+Por enquanto, os dois só devolvem uma mensagem padrão: ainda não há login nem relatórios.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+### Criar um módulo
 
-```sh
-turbo dev --filter=web
-```
+1. Use a skill [`config-new-module`](../.agents/skills/config-new-module/README.md) no Claude Code:
 
-Without global `turbo`:
+   ```
+   cria o módulo billing com o namespace @meu-projeto
+   ```
 
-```sh
-npx turbo dev --filter=web
-npm exec turbo dev --filter=web
-npm exec turbo dev --filter=web
-```
+2. Acrescente o nome à lista `MODULES`, em `apps/frontend/src/app/page.tsx`, para ele aparecer na página inicial.
+3. Acrescente uma linha à tabela acima.
 
-### Remote Caching
+### Alterar um módulo
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-npm exec turbo login
-npm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-npm exec turbo link
-npm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Depois de alterar o código de um pacote em `modules/`, rode `npm run build` para os apps enxergarem a mudança. Para rodar os testes dele, use `npm test -w @meu-projeto/<nome>`.

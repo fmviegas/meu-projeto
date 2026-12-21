@@ -17,7 +17,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const IS_WIN = process.platform === 'win32';
 const FRONTEND_PORT = 3000;
@@ -58,6 +58,14 @@ void bootstrap();
 
 const FRONTEND_ENV = `NEXT_PUBLIC_API_URL=http://localhost:${BACKEND_PORT}\n`;
 const BACKEND_ENV = `PORT=${BACKEND_PORT}\n`;
+
+const README_TEMPLATE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'README.md');
+/** Project README. Without --namespace the shared packages keep create-turbo's "@repo" scope, so the README uses it too. */
+const projectReadme = (name, namespace) =>
+  fs.readFileSync(README_TEMPLATE, 'utf8')
+    .replaceAll('\r\n', '\n')
+    .replaceAll('__PROJECT_NAME__', name)
+    .replaceAll('__NAMESPACE__', namespace ?? '@repo');
 
 // ---------------------------------------------------------------- helpers
 class StepError extends Error {}
@@ -408,6 +416,7 @@ async function main() {
   const major = Number(process.versions.node.split('.')[0]);
   if (major < MIN_NODE_MAJOR) fail(`Node ${process.versions.node} is too old; need >= ${MIN_NODE_MAJOR}.`);
   info(`node ${process.versions.node}`);
+  mustExist(README_TEMPLATE, 'the README template of this skill');
   const npmV = capture(['npm', '-v'], opts.dir);
   if (npmV.status !== 0) fail('npm is not available on PATH.');
   info(`npm ${npmV.stdout}`);
@@ -472,12 +481,16 @@ async function main() {
   writeJson(bpkgPath, bpkg);
   info('added "dev": "nest start --watch" to apps/backend/package.json');
 
-  step('Create .env.example and .env files (+ .gitignore fixes)');
+  step('Create .env.example and .env files and the project README (+ .gitignore fixes)');
   for (const [dir, content, label] of [[frontendDir, FRONTEND_ENV, 'frontend'], [backendDir, BACKEND_ENV, 'backend']]) {
     fs.writeFileSync(path.join(dir, '.env.example'), content, 'utf8');
     fs.copyFileSync(path.join(dir, '.env.example'), path.join(dir, '.env'));
     info(`apps/${label}/.env.example + .env -> ${content.trim()}`);
   }
+  // create-turbo's README describes the template apps (docs, web) removed in step 3.
+  const README_MD = projectReadme(opts.name, opts.namespace);
+  fs.writeFileSync(path.join(projectDir, 'README.md'), README_MD, 'utf8');
+  info('README.md: replaced the Turborepo template with the project README');
   // create-next-app's .gitignore has ".env*", which also hides .env.example: re-include it.
   if (ensureGitignoreLine(path.join(frontendDir, '.gitignore'), '!.env.example', /^\.env\*?$/)) {
     info('apps/frontend/.gitignore: added "!.env.example" (".env*" was hiding the example file)');
@@ -537,6 +550,7 @@ async function main() {
       if (fs.readFileSync(path.join(dir, f), 'utf8') !== content) fail(`${path.relative(projectDir, path.join(dir, f))} content mismatch`);
     }
   }
+  if (fs.readFileSync(path.join(projectDir, 'README.md'), 'utf8') !== README_MD) fail('README.md content mismatch');
   const fgi = fs.readFileSync(path.join(frontendDir, '.gitignore'), 'utf8').split(/\r?\n/);
   if (!fgi.includes('!.env.example')) fail('apps/frontend/.gitignore does not re-include .env.example');
   if (!fs.readFileSync(path.join(projectDir, '.gitignore'), 'utf8').split(/\r?\n/).includes('*.tsbuildinfo')) fail('.gitignore does not ignore *.tsbuildinfo');
