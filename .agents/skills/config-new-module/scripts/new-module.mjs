@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Cria um módulo de negócio em <projeto>/modules/<nome> a partir de ../assets,
 // liga o módulo ao frontend e ao backend, instala, faz o build e roda os testes.
+// Se o projeto tiver o pacote de infraestrutura packages/shared, o módulo novo passa a depender dele.
 // Uso: node new-module.mjs --name <nome-do-modulo> --namespace @escopo [--project <raiz>] [--skip-verify]
 
 import { spawnSync } from 'node:child_process';
@@ -78,6 +79,16 @@ function listAssets(dir, base = dir) {
 const render = (text, vars) =>
   text.replaceAll('__NAMESPACE__', vars.namespace).replaceAll('__MODULE_NAME__', vars.name);
 
+// Conteúdo final de um arquivo do módulo: o template renderizado e, no package.json,
+// a dependência do pacote shared quando ele existe.
+function renderFile(rel, vars) {
+  const text = render(fs.readFileSync(path.join(ASSETS, rel), 'utf8'), vars);
+  if (rel !== 'package.json' || !vars.shared) return text;
+  const pkg = JSON.parse(text);
+  pkg.dependencies = withDependency(pkg.dependencies, vars.shared, '*');
+  return `${JSON.stringify(pkg, null, 2)}\n`;
+}
+
 // ---------------------------------------------------------------------------
 const args = parseArgs(process.argv.slice(2));
 
@@ -105,19 +116,25 @@ for (const f of appPkgFiles) {
   const deps = readJson(f).dependencies ?? {};
   if (deps[pkgName] && deps[pkgName] !== '*') fail(`${f} já depende de ${pkgName}@${deps[pkgName]}`);
 }
+// Pacote de infraestrutura (packages/shared): todo módulo de negócio depende dele.
+const sharedPkgFile = path.join(root, 'packages', 'shared', 'package.json');
+const shared = fs.existsSync(sharedPkgFile) ? readJson(sharedPkgFile).name : undefined;
+if (fs.existsSync(sharedPkgFile) && !shared) fail(`${sharedPkgFile} não tem "name". Nada foi criado.`);
+if (shared === pkgName) fail(`${pkgName} já existe em packages/shared. Use outro nome. Nada foi criado.`);
 console.log(`projeto: ${root}\nmódulo:  ${pkgName} -> modules/${name}`);
+console.log(shared ? `shared:  o módulo vai depender de ${shared}` : 'shared:  packages/shared não existe, sem dependência');
 
 step('Criar a pasta modules/ (se não existir) e modules/' + name);
 fs.mkdirSync(path.join(root, 'modules'), { recursive: true });
 fs.mkdirSync(moduleDir);
 
 step('Copiar os arquivos do módulo a partir de assets/');
-const vars = { namespace, name };
+const vars = { namespace, name, shared };
 const files = listAssets(ASSETS);
 for (const rel of files) {
   const dest = path.join(moduleDir, rel);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.writeFileSync(dest, render(fs.readFileSync(path.join(ASSETS, rel), 'utf8'), vars));
+  fs.writeFileSync(dest, renderFile(rel, vars));
   console.log(`  + modules/${name}/${rel.replaceAll('\\', '/')}`);
 }
 
@@ -175,7 +192,7 @@ run('npm', ['install'], root);
 
 step('Conferir os arquivos gerados');
 for (const rel of files) {
-  const expected = render(fs.readFileSync(path.join(ASSETS, rel), 'utf8'), vars);
+  const expected = renderFile(rel, vars);
   if (fs.readFileSync(path.join(moduleDir, rel), 'utf8') !== expected) fail(`modules/${name}/${rel} difere do template`);
 }
 const linked = path.join(root, 'node_modules', ...pkgName.split('/'));

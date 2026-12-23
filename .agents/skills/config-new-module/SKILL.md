@@ -54,10 +54,10 @@ A instalação e o build (inclusive o `next build` do frontend) levam alguns min
 
 ## O que o script faz (em ordem)
 
-1. **Pré-verificação:** namespace e nome presentes e válidos; raiz com `package.json`, `apps/frontend` e `apps/backend`; `modules/<nome>` **não** existe (ele nunca sobrescreve).
+1. **Pré-verificação:** namespace e nome presentes e válidos; raiz com `package.json`, `apps/frontend` e `apps/backend`; `modules/<nome>` **não** existe (ele nunca sobrescreve). Detecta o pacote de infraestrutura `packages/shared` (lê o `name` do `package.json` dele) e recusa um módulo com esse mesmo nome de pacote.
 2. Cria `modules/` se não existir e `modules/<nome>/`.
 3. Copia os templates de `assets/` trocando `__NAMESPACE__` e `__MODULE_NAME__`:
-   - `package.json`: nome `@namespace/nome`, `main`/`types` em `dist/`, scripts `build`, `check-types`, `test`.
+   - `package.json`: nome `@namespace/nome`, `main`/`types` em `dist/`, scripts `build`, `check-types`, `test`. Se `packages/shared` existir, ganha também `"<nome do shared>": "*"` em `dependencies`: todo módulo de negócio depende do shared. Sem `packages/shared`, fica igual ao template.
    - `tsconfig.json`: CommonJS, `src/` → `dist/` com `.d.ts`; os `*.test.ts` ficam fora do build.
    - `jest.config.ts`: preset `ts-jest`, ambiente node. É por ser `.ts` que o Jest precisa do `ts-node`.
    - `src/index.ts` e `src/index.test.ts`: uma exportação de exemplo e o teste dela.
@@ -65,7 +65,7 @@ A instalação e o build (inclusive o `next build` do frontend) levam alguns min
 5. Adiciona `"@namespace/nome": "*"` em `dependencies` de `apps/frontend` e `apps/backend`, em ordem alfabética.
 6. Acrescenta `dist/**` às `outputs` da tarefa `build` no `turbo.json`. Sem isso, quando o cache do turbo acerta, ele não restaura o `dist/` do módulo e quem importa o módulo quebra.
 7. `npm install` na raiz, o que linka o módulo como workspace.
-8. Confere se cada arquivo gerado é idêntico ao template e se `node_modules/@namespace/nome` existe.
+8. Confere se cada arquivo gerado é idêntico ao template (com a dependência do shared, se houver) e se `node_modules/@namespace/nome` existe.
 9. `npm run build` na raiz (turbo; `^build` compila o módulo antes dos apps), confere `dist/index.js` e roda `npm test -w @namespace/nome`.
 
 Código de saída `0` e a linha final `SUCCESS:` significam que o módulo foi criado, compilado e testado.
@@ -84,7 +84,7 @@ Não cria testes nem service: só o módulo e o controller.
 
 ## Depois de rodar
 
-- **Sucesso:** diga onde o módulo ficou, o nome do pacote e como importá-lo (`import { moduleInfo } from '@namespace/nome'`) no frontend ou no backend. Diga também quais arquivos da raiz mudaram (`package.json`, `turbo.json` e os dois `package.json` dos apps). Se criou o módulo do backend, diga também a pasta, o endpoint `GET /<nome>` e que o `apps/backend/src/app.module.ts` mudou.
+- **Sucesso:** diga onde o módulo ficou, o nome do pacote, se ele passou a depender do shared (a linha `shared:` da pré-verificação diz isso) e como importá-lo (`import { moduleInfo } from '@namespace/nome'`) no frontend ou no backend. Diga também quais arquivos da raiz mudaram (`package.json`, `turbo.json` e os dois `package.json` dos apps). Se criou o módulo do backend, diga também a pasta, o endpoint `GET /<nome>` e que o `apps/backend/src/app.module.ts` mudou.
 - **Falha na etapa 1:** nada foi criado. Repasse o motivo e corrija a entrada com o usuário. Se o módulo já existir, é trabalho do usuário: **nunca ofereça apagar.**
 - **Falha numa etapa posterior:** a última linha diz `FAILED at step N/9: <motivo>` (`N/5` no `new-nest-module.mjs`). Repasse essa linha e não termine os passos à mão. A pasta do módulo e as edições nos `package.json` ficam no lugar para inspeção. Pergunte antes de desfazê-las (`git checkout` dos JSON e remoção só de `modules/<nome>`, que este run criou). No backend, o que desfazer é `apps/backend/src/modules/<nome>` e a edição no `app.module.ts`.
 

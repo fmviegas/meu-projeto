@@ -96,6 +96,18 @@ O endpoint responde:
 
 A parte do backend não tem testes nem service.
 
+### Dependência do pacote shared
+
+Se o projeto tiver o pacote de infraestrutura `packages/shared` (ex.: `@loja/shared`), o `package.json` do módulo novo já sai com ele em `dependencies`:
+
+```json
+"dependencies": {
+  "@loja/shared": "*"
+}
+```
+
+Assim, todo módulo de negócio depende do shared, e o turbo compila o shared antes do módulo. O nome do pacote vem do `name` em `packages/shared/package.json`. Sem `packages/shared`, o módulo fica igual ao template. A skill não cria o shared.
+
 ### Arquivos existentes que mudam
 
 | Arquivo | Mudança |
@@ -126,6 +138,7 @@ Os scripts param no primeiro erro, com `FAILED at step N: <motivo>`. Se o erro f
 | `o namespace é obrigatório` | Faltou o `--namespace` | Informe o escopo, ex.: `--namespace @loja` |
 | `nome de módulo inválido` | O nome tem maiúsculas, espaços ou `_` | Ex.: `billing` ou `user-profile` |
 | `já existe. A skill nunca sobrescreve um módulo` | A pasta do módulo já existe | Use outro nome, ou crie só a parte que falta |
+| `já existe em packages/shared` | O nome do módulo é o mesmo do pacote shared | Use outro nome |
 | `app.module.ts já usa o nome ConfigModule` | O nome colide com outro módulo do backend, como `config` ou `app` | Use outro nome |
 | `a rota /<nome> já é usada` | Já existe um controller com essa rota | Use outro nome |
 | `Nest CLI (@nestjs/cli) não está instalado` | Faltam as dependências do projeto | Rode `npm install` na raiz |
@@ -170,3 +183,4 @@ O link fica fora do git. Para recriá-lo depois de clonar, veja o [README do rep
 | 2026-12-19 | `ee84a03` | Criação da skill: pacote em `modules/<nome>`, ligado ao frontend e ao backend, com build e testes. |
 | 2026-12-20 | `945639d` | A skill também cria o módulo NestJS no backend, com `GET /<nome>`. |
 | 2026-12-20 | `(este commit)` | Criação deste README. |
+| 2026-12-23 | `(este commit)` | Se existir `packages/shared`, o módulo novo depende dele. |
