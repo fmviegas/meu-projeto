@@ -11,6 +11,7 @@
   "dependencies": {
     "@meu-projeto/auth": "*",
     "@meu-projeto/reports": "*",
+    "@meu-projeto/shared": "*",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
