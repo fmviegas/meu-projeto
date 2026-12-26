@@ -131,7 +131,7 @@ O `reports` só devolve uma mensagem padrão.
 
 2. Acrescente o nome à lista `MODULES`, em `apps/frontend/src/app/page.tsx`, para ele aparecer na página inicial.
 3. Acrescente uma linha à tabela acima.
-4. O `GET /<nome>` do módulo novo já nasce protegido. Para a página inicial conseguir consultá-lo, ponha `@Public()` nele.
+4. O `GET /<nome>` do módulo novo sai com `@Public()`, para a página inicial conseguir consultá-lo. As outras rotas que você criar nele exigem login.
 
 ### Alterar um módulo
 
