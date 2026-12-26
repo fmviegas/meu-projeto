@@ -5,7 +5,8 @@ export { isEmpty } from './empty';
 export { RequiredRule, EmailRule } from './basic.rules';
 export { MinLengthRule, MaxLengthRule, RangeLengthRule } from './length.rules';
 export { IntegerRule, MinRule, MaxRule, RangeRule } from './number.rules';
-export { PatternRule, InRule, UuidRule, UrlRule } from './format.rules';
+export { PatternRule, InRule, EqualsRule, UuidRule, UrlRule } from './format.rules';
+export { CustomRule, AnyOfRule, EachRule, WhenRule, RequiredIfRule } from './combinator.rules';
 export type { UrlRuleOptions } from './format.rules';
 export { StrongPasswordRule } from './password.rules';
 export type { StrongPasswordOptions } from './password.rules';
@@ -17,4 +18,6 @@ export {
   AgeRule,
   PastDateRule,
   FutureDateRule,
+  MinDateRule,
+  MaxDateRule,
 } from './date.rules';

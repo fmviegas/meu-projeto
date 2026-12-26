@@ -1,5 +1,5 @@
 import { checkBounds } from './bounds';
-import { isValidDate, parseBrDate, parseIsoDate, parseIsoDateTime, utcDay } from './dates';
+import { isValidDate, parseBrDate, parseIsoDate, parseIsoDateTime, toInstant, utcDay } from './dates';
 import { isEmpty } from './empty';
 import type { ValidationRule } from './validation-rule.interface';
 
@@ -90,5 +90,50 @@ export class FutureDateRule implements ValidationRule {
     const order = compareWithNow(value);
     if (order === undefined) return 'invalid.date';
     return order > 0 ? null : 'date.not.future';
+  }
+}
+
+type DateLimit = Date | string | null | undefined;
+
+/**
+ * Compara o valor com um limite, que costuma ser outro campo: `new MinDateRule(props.startDate)`.
+ * Aceita Date, `AAAA-MM-DD` (meia-noite UTC) e data e hora ISO 8601, no valor e no limite.
+ * Se o limite estiver vazio ou não for uma data, a regra passa: quem acusa esse erro é a regra
+ * do outro campo. Assim a entidade não quebra com um RangeError por causa de um dado inválido.
+ */
+abstract class DateLimitRule implements ValidationRule {
+  constructor(private readonly limit: DateLimit, private readonly code: string) {}
+
+  validate(value: unknown): string | null {
+    if (isEmpty(value)) return null;
+    const instant = toInstant(value);
+    if (!instant) return 'invalid.date';
+    const limit = toInstant(this.limit);
+    if (!limit) return null;
+    return this.accepts(instant.getTime(), limit.getTime()) ? null : this.code;
+  }
+
+  protected abstract accepts(value: number, limit: number): boolean;
+}
+
+/** A data tem de ser igual ou posterior ao limite. Código: `date.min`. */
+export class MinDateRule extends DateLimitRule {
+  constructor(min: DateLimit) {
+    super(min, 'date.min');
+  }
+
+  protected accepts(value: number, min: number): boolean {
+    return value >= min;
+  }
+}
+
+/** A data tem de ser igual ou anterior ao limite. Código: `date.max`. */
+export class MaxDateRule extends DateLimitRule {
+  constructor(max: DateLimit) {
+    super(max, 'date.max');
+  }
+
+  protected accepts(value: number, max: number): boolean {
+    return value <= max;
   }
 }

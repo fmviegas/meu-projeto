@@ -113,8 +113,50 @@ Ao escrever uma regra nova, comece o `validate` com `if (isEmpty(value)) return 
 | `AgeRule(min, max)` | `age.range` | Data de nascimento (como em `DateRule`) com idade entre `min` e `max` anos completos |
 | `PastDateRule` | `date.not.past` | Antes de hoje (datas sem hora) ou de agora (data e hora). Se não for data: `invalid.date` |
 | `FutureDateRule` | `date.not.future` | Depois de hoje ou de agora. Se não for data: `invalid.date` |
+| `MinDateRule(limite)` | `date.min` | Igual ou depois do limite. Aceita `Date`, `AAAA-MM-DD` e ISO 8601, no valor e no limite. Limite vazio ou inválido: a regra passa |
+| `MaxDateRule(limite)` | `date.max` | Igual ou antes do limite, com as mesmas regras da `MinDateRule` |
+| **Comparação** | | |
+| `EqualsRule(esperado, code?)` | `not.match` ou `code` | Igual ao esperado (`===`; dois `Date` pelo instante) |
+| **Combinadores** | | |
+| `CustomRule(função, code)` | `code` | Passa quando a função devolve `true`. A função só recebe valores não vazios |
+| `AnyOfRule(regras, code)` | `code` | Passa se pelo menos uma das regras passar |
+| `EachRule(regras)` | código da primeira falha | Aplica as regras a cada item da lista. Se o valor não for lista: `invalid.array` |
+| `WhenRule(condição, regras)` | código da primeira falha | Só aplica as regras quando a condição (`boolean` ou função) é verdadeira |
+| `RequiredIfRule(condição)` | `required` | Obrigatório só quando a condição é verdadeira |
 
 Os limites das regras são inclusivos. Uma configuração inválida (como mínimo maior que o máximo) lança `RangeError` no construtor. Datas sem hora usam o calendário UTC. O valor de tipo errado (um número numa regra de texto, por exemplo) recebe o código da própria regra.
+
+### Regras que dependem de outros campos
+
+Não é preciso nenhum recurso especial: ao montar a lista de campos, os outros valores já estão disponíveis e entram como parâmetro da regra.
+
+```ts
+const p = this.props;
+const company = p.type === 'company';
+
+Validator.validate([
+  // CPF para pessoa, CNPJ para empresa
+  { fieldCode: 'account.document', value: p.document, rules: [
+    new RequiredRule(),
+    new WhenRule(!company, [new CpfRule()]),
+    new WhenRule(company, [new CnpjRule()]),
+  ] },
+  // razão social obrigatória só para empresa
+  { fieldCode: 'account.companyName', value: p.companyName, rules: [new RequiredIfRule(company)] },
+  // confirmação de senha
+  { fieldCode: 'account.passwordConfirmation', value: p.passwordConfirmation, rules: [new EqualsRule(p.password)] },
+  // fim igual ou depois do início
+  { fieldCode: 'account.trialEnd', value: p.trialEnd, rules: [new DateRule(), new MinDateRule(p.trialStart)] },
+  // lista de e-mails, todos preenchidos e válidos
+  { fieldCode: 'account.emails', value: p.emails, rules: [new RequiredRule(), new EachRule([new RequiredRule(), new EmailRule()])] },
+  // CPF ou CNPJ no mesmo campo
+  { fieldCode: 'payment.document', value: p.payerDocument, rules: [new AnyOfRule([new CpfRule(), new CnpjRule()], 'invalid.document')] },
+]);
+```
+
+- **`WhenRule` e `RequiredIfRule`:** são as únicas, além da `RequiredRule`, que não aprovam o vazio por conta própria. Elas repassam o valor às regras de dentro, para que uma `RequiredRule` dentro delas funcione.
+- **`MinDateRule` e `MaxDateRule`:** se o limite (o outro campo) estiver vazio ou inválido, a regra passa. Quem acusa o erro é a regra do outro campo, e a entidade não quebra com um `RangeError`.
+- **`EachRule`:** o código não leva o índice do item (`account.emails.invalid.email`), para continuar servindo de chave de tradução.
 
 ### Regra personalizada
 
@@ -131,4 +173,4 @@ export class SkuRule implements ValidationRule {
 }
 ```
 
-Para um formato simples, basta `new PatternRule(/^[A-Z]{3}-\d{4}$/, 'invalid.sku')`.
+Para um formato simples, basta `new PatternRule(/^[A-Z]{3}-\d{4}$/, 'invalid.sku')`. Para uma condição de uma linha, `new CustomRule<number>(value => value % 2 === 0, 'not.even')`.

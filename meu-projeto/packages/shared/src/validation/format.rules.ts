@@ -27,6 +27,25 @@ export class InRule implements ValidationRule {
   }
 }
 
+/**
+ * O valor tem de ser igual ao esperado, que costuma ser outro campo: confirmação de senha ou de
+ * e-mail, `new EqualsRule(props.password)`. Comparação com `===`; dois Date são iguais quando
+ * marcam o mesmo instante.
+ */
+export class EqualsRule implements ValidationRule {
+  constructor(private readonly expected: unknown, private readonly code = 'not.match') {}
+
+  validate(value: unknown): string | null {
+    if (isEmpty(value)) return null;
+    const { expected } = this;
+    const same =
+      value instanceof Date && expected instanceof Date
+        ? value.getTime() === expected.getTime()
+        : value === expected;
+    return same ? null : this.code;
+  }
+}
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-([1-8])[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** UUID das versões 1 a 8 (RFC 9562), com hífens. Com `version`, só aquela versão. */

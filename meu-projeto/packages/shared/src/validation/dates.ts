@@ -50,6 +50,16 @@ export function parseIsoDateTime(value: string): Date | undefined {
   return local && new Date(local.getTime() - offset * 60_000);
 }
 
+/**
+ * Instante de um Date válido, de uma data `AAAA-MM-DD` (meia-noite UTC) ou de uma data e hora
+ * ISO 8601 com fuso. Undefined para qualquer outro valor.
+ */
+export function toInstant(value: unknown): Date | undefined {
+  if (value instanceof Date) return isValidDate(value) ? value : undefined;
+  if (typeof value !== 'string') return undefined;
+  return parseIsoDate(value) ?? parseIsoDateTime(value);
+}
+
 /** Um Date válido. */
 export function isValidDate(value: unknown): value is Date {
   return value instanceof Date && !Number.isNaN(value.getTime());

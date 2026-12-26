@@ -2,6 +2,14 @@ import { describe, expect, it } from '@jest/globals';
 import * as shared from '../index';
 import {
   AgeRule,
+  AnyOfRule,
+  CustomRule,
+  EachRule,
+  EqualsRule,
+  MaxDateRule,
+  MinDateRule,
+  RequiredIfRule,
+  WhenRule,
   CepRule,
   CnpjRule,
   CpfRule,
@@ -56,6 +64,15 @@ const optionalRules: Record<string, ValidationRule> = {
   AgeRule: new AgeRule(18, 60),
   PastDateRule: new PastDateRule(),
   FutureDateRule: new FutureDateRule(),
+  MinDateRule: new MinDateRule('2026-01-01'),
+  MaxDateRule: new MaxDateRule('2026-01-01'),
+  EqualsRule: new EqualsRule('x'),
+  CustomRule: new CustomRule(() => false, 'never'),
+  AnyOfRule: new AnyOfRule([new CpfRule(), new CnpjRule()], 'invalid.document'),
+  EachRule: new EachRule([new EmailRule()]),
+  // WhenRule e RequiredIfRule repassam o valor às regras de dentro: vazio só falha se houver uma RequiredRule ativa.
+  WhenRule: new WhenRule(true, [new EmailRule()]),
+  RequiredIfRule: new RequiredIfRule(false),
 };
 
 describe('convenção de campo opcional', () => {
