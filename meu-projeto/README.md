@@ -32,6 +32,7 @@ O comando sobe os dois apps juntos. O backend só sobe com o banco ligado (`db:s
 | App | Endereço |
 |---|---|
 | Frontend: status dos módulos | http://localhost:3000 |
+| Frontend: criar conta, entrar e minha conta | http://localhost:3000/cadastro, `/login` e `/conta` |
 | Backend | http://localhost:4000 |
 
 ## Estrutura
@@ -72,7 +73,7 @@ Todos rodam na raiz do projeto.
 | `npm run format` | Formata o código com o Prettier |
 | `npm test` | Testes unitários de todos os pacotes |
 | `npm run test:e2e` | Testes de ponta a ponta do backend |
-| `npm test -w apps/backend` | Testes unitários só do backend |
+| `npm test -w apps/backend` | Testes unitários só do backend (ou `apps/frontend`) |
 
 Os do banco são do backend, então levam `-w apps/backend` no fim:
 
@@ -112,7 +113,9 @@ O login usa sessões guardadas no banco e um cookie que o JavaScript da página 
 
 - A sessão termina após 1 dia sem uso, ou 7 dias depois do login.
 - O login aceita 5 tentativas a cada 15 minutos por e-mail e IP, e 30 por IP, contando as que deram certo.
-- No frontend, use `fetch(url, { credentials: 'include' })`: sem isso, o navegador não envia nem guarda o cookie.
+- No frontend, as chamadas ficam em `apps/frontend/src/lib/auth-api.ts`, com `credentials: "include"`: sem isso, o navegador não envia nem guarda o cookie.
+- Quem valida é a API. As telas só trocam os códigos de erro por textos, em `apps/frontend/src/lib/form-errors.ts`: ao criar uma regra nova no cadastro, acrescente o texto dela ali.
+- Ao entrar e ao sair, a página é recarregada de propósito: o Next guarda na memória as páginas visitadas, com o que foi digitado.
 - Em produção, o site e a API precisam de HTTPS e do mesmo domínio (ex.: `app.exemplo.com` e `api.exemplo.com`), `CORS_ORIGINS` com o endereço do site e `NODE_ENV=production`. Atrás de um proxy, configure o `trust proxy` do Express, senão todos parecem ter o mesmo IP.
 
 Para testar à mão, use o [`auth.integration.http`](apps/backend/src/modules/auth/auth.integration.http) com a extensão REST Client do VS Code.

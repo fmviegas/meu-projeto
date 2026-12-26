@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { getModuleStatus } from "@/lib/module-status";
 
 // Para mostrar um módulo novo, acrescente o nome dele aqui.
@@ -10,6 +11,11 @@ export default function Home() {
       <h1 className="text-3xl font-semibold tracking-tight">Meu Projeto</h1>
       <p className="mt-2 text-zinc-600 dark:text-zinc-400">
         Status dos módulos do backend
+      </p>
+      <p className="mt-4">
+        <Link href="/conta" className="font-medium underline">
+          Minha conta
+        </Link>
       </p>
       <ul className="mt-8 divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
         {MODULES.map((name) => (
