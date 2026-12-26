@@ -1,6 +1,6 @@
 # @meu-projeto/shared
 
-Pacote de infraestrutura usado pelos módulos e pelo backend: a entidade base, a interface de caso de uso, classes de erro e o validador de campos.
+Pacote de infraestrutura usado pelos módulos e pelo backend: a entidade base, a interface de caso de uso, as interfaces de repositório, classes de erro e o validador de campos.
 
 ```bash
 npm run build   # compila para dist/
@@ -79,6 +79,47 @@ export class RegisterUser implements UseCase<RegisterUserInput, RegisterUserOutp
 - **Erros:** regras de negócio violadas viram `DomainError` (ou subclasses). No backend, o `DomainErrorFilter` responde com o status certo (aqui, 422).
 
 O exemplo completo, com a entidade `User`, o repositório em memória e os testes, está em `src/usecase/UseCase.test.ts`.
+
+## Repositórios
+
+Os repositórios guardam e buscam entidades. As interfaces ficam em `src/data` e não dizem nada sobre **onde** os dados ficam: a implementação pode ser um banco SQL ou NoSQL, um arquivo, uma API externa ou a memória (nos testes).
+
+| Interface | Método | Equivale a |
+|---|---|---|
+| `CreateRepository<E>` | `create(entity): Promise<void>` | insert |
+| `UpdateRepository<E>` | `update(entity): Promise<void>` | update |
+| `DeleteRepository` | `delete(id): Promise<void>` | delete |
+| `FindByIdRepository<E>` | `findById(id): Promise<E \| null>` | select pelo id |
+| `FindPageRepository<E, F>` | `findPage(request): Promise<Page<E>>` | select paginado |
+| `CrudRepository<E, F>` | todos os acima | — |
+
+- **Convenções:** `findById` devolve `null` quando não encontra. `update` e `delete` lançam `NotFoundError` (404) quando o id não existe.
+- **Paginação:** `PageRequest` tem `page` (começa em 1), `size`, `filter` (opcional, do tipo `F` de cada repositório) e `sort` (opcional, lista de `{ field, direction: 'asc' | 'desc' }`). A resposta, `Page<E>`, traz `items`, `page`, `size`, `total` (todos os itens que passam no filtro) e `totalPages`.
+- **Interfaces pequenas:** o caso de uso depende só do que usa. A implementação concreta implementa o `CrudRepository`.
+
+```ts
+import { NotFoundError, type CrudRepository, type FindByIdRepository, type UseCase } from '@meu-projeto/shared';
+
+interface ProductFilter { name?: string; active?: boolean }
+
+// A implementação (banco, memória...) implementa tudo:
+export class ProductDbRepository implements CrudRepository<Product, ProductFilter> { /* ... */ }
+
+// O caso de uso pede só o que precisa:
+export class GetProductPrice implements UseCase<string, number> {
+  constructor(private readonly products: FindByIdRepository<Product>) {}
+
+  async execute(id: string): Promise<number> {
+    const product = await this.products.findById(id);
+    if (!product) throw new NotFoundError(`Product ${id} not found`);
+    return product.price;
+  }
+}
+
+const page = await products.findPage({ page: 1, size: 20, filter: { active: true }, sort: [{ field: 'name', direction: 'asc' }] });
+```
+
+O exemplo completo, com um repositório em memória e os testes, está em `src/data/repository.test.ts`.
 
 ## Erros
 
