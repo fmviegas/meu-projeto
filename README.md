@@ -1,6 +1,6 @@
 # meu-projeto
 
-Este repositório tem um **projeto criado com as skills do Claude Code** [`config-project-fullstack`](../repositorio-skills/skills/config-project-fullstack/README.md) e [`config-new-module`](../repositorio-skills/skills/config-new-module/README.md). As skills moram no repositório [`repositorio-skills`](../repositorio-skills/README.md), em `D:\Projetos\repositorio-skills`.
+Este repositório tem um **projeto criado com as skills do Claude Code** [`config-project-fullstack`](../repositorio-skills/skills/config-project-fullstack/README.md) e [`config-new-module`](../repositorio-skills/skills/config-new-module/README.md). O pacote `packages/shared` dele serviu de modelo para a skill [`config-shared`](../repositorio-skills/skills/config-shared/README.md). As skills moram no repositório [`repositorio-skills`](../repositorio-skills/README.md), em `D:\Projetos\repositorio-skills`.
 
 | Pasta | O que é |
 |---|---|
@@ -16,7 +16,7 @@ O Claude Code procura skills em `.claude/skills`, que não vai para o git. Depoi
 
 ```powershell
 New-Item -ItemType Directory -Force -Path .claude\skills
-foreach ($skill in 'config-project-fullstack', 'config-new-module') {
+foreach ($skill in 'config-project-fullstack', 'config-new-module', 'config-shared') {
     New-Item -ItemType Junction -Path ".claude\skills\$skill" -Target "D:\Projetos\repositorio-skills\skills\$skill"
 }
 ```

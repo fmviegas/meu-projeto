@@ -3,3 +3,4 @@
 #   New-Item -ItemType Junction -Path .claude\skills\config-project-fullstack -Target "D:\Projetos\repositorio-skills\skills\config-project-fullstack"
 .claude/skills/config-project-fullstack
 .claude/skills/config-new-module
+.claude/skills/config-shared
