@@ -54,6 +54,7 @@ describe('PrismaUserRepository', () => {
       .map((r) => r.reason as unknown);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toBeInstanceOf(ConflictError);
+    expect(errors[0]).toHaveProperty('message', 'user.email.already.in.use');
   });
 
   it('não confunde id repetido com e-mail repetido', async () => {
