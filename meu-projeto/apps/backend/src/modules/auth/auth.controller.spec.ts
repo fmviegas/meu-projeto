@@ -18,6 +18,10 @@ class InMemoryUsers implements UserRepository {
     return Promise.resolve();
   }
 
+  findById(id: string): Promise<User | null> {
+    return Promise.resolve(this.saved.find((u) => u.id === id) ?? null);
+  }
+
   findByEmail(email: string): Promise<User | null> {
     return Promise.resolve(this.saved.find((u) => u.email === email) ?? null);
   }

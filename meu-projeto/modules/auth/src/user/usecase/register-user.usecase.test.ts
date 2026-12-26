@@ -9,6 +9,10 @@ class InMemoryUserRepository implements UserRepository {
     return this.saved.find(user => user.email === email) ?? null;
   }
 
+  async findById(id: string): Promise<User | null> {
+    return this.saved.find(user => user.id === id) ?? null;
+  }
+
   async create(user: User): Promise<void> {
     // Sem await entre conferir e salvar: atômico, como o índice único do banco.
     if (this.saved.some(other => other.email === user.email)) throw new ConflictError('user.email.already.in.use');
@@ -22,6 +26,10 @@ class FakeHasher implements PasswordHasher {
   async hash(password: string): Promise<string> {
     this.received.push(password);
     return `hash-${this.received.length}`;
+  }
+
+  async verify(): Promise<boolean> {
+    throw new Error('o cadastro não confere senhas');
   }
 }
 

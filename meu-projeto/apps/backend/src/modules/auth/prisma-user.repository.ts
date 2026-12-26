@@ -19,6 +19,11 @@ export class PrismaUserRepository implements UserRepository {
     }
   }
 
+  async findById(id: string): Promise<User | null> {
+    const row = await this.users.where({ id }).first();
+    return row && toEntity(row);
+  }
+
   async findByEmail(email: string): Promise<User | null> {
     const row = await this.users.where({ email }).first();
     return row && toEntity(row);

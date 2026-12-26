@@ -37,10 +37,12 @@ describe('PrismaUserRepository', () => {
     await users.create(user);
 
     expect(await users.findByEmail(user.email)).toEqual(user);
+    expect(await users.findById(user.id)).toEqual(user);
   });
 
   it('devolve null quando não encontra', async () => {
     expect(await users.findByEmail('ninguem@exemplo.com')).toBeNull();
+    expect(await users.findById(newUser().id)).toBeNull();
   });
 
   it('recusa e-mail repetido, mesmo com gravações ao mesmo tempo', async () => {
