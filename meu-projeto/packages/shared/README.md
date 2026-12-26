@@ -1,6 +1,6 @@
 # @meu-projeto/shared
 
-Pacote de infraestrutura usado pelos módulos e pelo backend: a entidade base, classes de erro e o validador de campos.
+Pacote de infraestrutura usado pelos módulos e pelo backend: a entidade base, a interface de caso de uso, classes de erro e o validador de campos.
 
 ```bash
 npm run build   # compila para dist/
@@ -43,6 +43,42 @@ export class User extends Entity<UserProps> {
 - **equals(outra):** verdadeiro quando as duas entidades são da mesma classe e têm o mesmo id. Os outros campos não importam.
 
 O shared usa o `uuid` 11, a última versão que também é distribuída em CommonJS. A partir da 12, o `uuid` é só ESM, e o Jest dos pacotes (em CommonJS) não o carrega sem a flag experimental `--experimental-vm-modules`.
+
+## Caso de uso
+
+Cada operação da aplicação (cadastrar usuário, emitir nota, cancelar pedido...) é um caso de uso, também chamado de *application service*. Todo caso de uso implementa `UseCase<I, O>`, que tem um único método:
+
+```ts
+interface UseCase<I, O> {
+  execute(input: I): Promise<O>;
+}
+```
+
+```ts
+import { ValidationError, ValidationException, type UseCase } from '@meu-projeto/shared';
+
+interface RegisterUserInput { name: string; email: string; password: string }
+interface RegisterUserOutput { id: string; name: string; email: string }
+
+export class RegisterUser implements UseCase<RegisterUserInput, RegisterUserOutput> {
+  constructor(private readonly users: UserRepository, private readonly hasher: PasswordHasher) {}
+
+  async execute(input: RegisterUserInput): Promise<RegisterUserOutput> {
+    if (await this.users.findByEmail(input.email)) {
+      throw new ValidationException([new ValidationError('user.email', 'already.in.use')]);
+    }
+    const user = new User({ name: input.name, email: input.email, passwordHash: await this.hasher.hash(input.password) });
+    await this.users.save(user);
+    return { id: user.id, name: user.name, email: user.email };
+  }
+}
+```
+
+- **Entrada e saída:** são tipos próprios do caso de uso. A saída expõe só o que quem chamou precisa (aqui, sem a senha).
+- **Dependências:** repositórios e serviços externos entram pelo construtor, como interfaces. Nos testes, basta passar implementações em memória.
+- **Erros:** regras de negócio violadas viram `DomainError` (ou subclasses). No backend, o `DomainErrorFilter` responde com o status certo (aqui, 422).
+
+O exemplo completo, com a entidade `User`, o repositório em memória e os testes, está em `src/usecase/UseCase.test.ts`.
 
 ## Erros
 
