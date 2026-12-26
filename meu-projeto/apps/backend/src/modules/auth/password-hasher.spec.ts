@@ -5,6 +5,8 @@ import { AuthModule } from './auth.module.js';
 
 describe('PasswordHasher', () => {
   // O custo real leva uns 0,4 s por hash: só o primeiro teste precisa dele.
+  // Num CI ocupado, os três hashes dele já passaram dos 5 s padrão do Vitest.
+  const realCostTimeout = 30_000;
   const cheap = new PasswordHasher({ logN: 10 });
 
   it('cumpre a interface do domínio e gera scrypt com o custo recomendado', async () => {
@@ -18,7 +20,7 @@ describe('PasswordHasher', () => {
     expect(hash).not.toContain('Senha#123');
     expect(await hasher.verify('Senha#123', hash)).toBe(true);
     expect(await hasher.verify('senha#123', hash)).toBe(false);
-  });
+  }, realCostTimeout);
 
   it('gera um hash diferente a cada vez, por causa do salt', async () => {
     expect(await cheap.hash('Senha#123')).not.toBe(await cheap.hash('Senha#123'));
