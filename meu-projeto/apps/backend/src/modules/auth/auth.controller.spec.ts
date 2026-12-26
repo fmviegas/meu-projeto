@@ -1,31 +1,5 @@
-import type { User, UserRepository } from '@meu-projeto/auth';
-import type { INestApplication } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
-import { PasswordHasher } from '@nestjs/authentication';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import { DomainErrorFilter } from '../../common/domain-error.filter.js';
-import { AuthModule } from './auth.module.js';
-import { PrismaUserRepository } from './prisma-user.repository.js';
-
-// Sem banco: o que depende dele está em test/auth.db-spec.ts.
-class InMemoryUsers implements UserRepository {
-  readonly saved: User[] = [];
-
-  create(user: User): Promise<void> {
-    this.saved.push(user);
-    return Promise.resolve();
-  }
-
-  findById(id: string): Promise<User | null> {
-    return Promise.resolve(this.saved.find((u) => u.id === id) ?? null);
-  }
-
-  findByEmail(email: string): Promise<User | null> {
-    return Promise.resolve(this.saved.find((u) => u.email === email) ?? null);
-  }
-}
+import { createAuthApp, type AuthApp } from '../../../test/auth-app.js';
 
 describe('POST /auth/register', () => {
   const input = {
@@ -33,22 +7,11 @@ describe('POST /auth/register', () => {
     email: 'Ana@Exemplo.com',
     password: 'Senha#123',
   };
-  let app: INestApplication<App>;
-  let users: InMemoryUsers;
+  let app: AuthApp['app'];
+  let users: AuthApp['users'];
 
   beforeEach(async () => {
-    users = new InMemoryUsers();
-    const moduleRef = await Test.createTestingModule({
-      imports: [AuthModule],
-      providers: [{ provide: APP_FILTER, useClass: DomainErrorFilter }],
-    })
-      .overrideProvider(PrismaUserRepository)
-      .useValue(users)
-      .overrideProvider(PasswordHasher)
-      .useValue(new PasswordHasher({ logN: 10 }))
-      .compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
+    ({ app, users } = await createAuthApp());
   });
   afterEach(() => app.close());
 

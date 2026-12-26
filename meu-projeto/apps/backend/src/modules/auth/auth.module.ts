@@ -1,33 +1,49 @@
 import { Module } from '@nestjs/common';
-import { PasswordHasher } from '@nestjs/authentication';
-import { ThrottlerModule, minutes } from '@nestjs/throttler';
-import { RegisterUser } from '@meu-projeto/auth';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { AuthenticationModule, PasswordHasher } from '@nestjs/authentication';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AuthenticateUser, RegisterUser } from '@meu-projeto/auth';
+import { parseCorsOrigins } from '../../common/cors-origins.js';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { AuthController } from './auth.controller.js';
+import { throttlerOptions } from './login-throttler.js';
+import { PrismaSessionStore } from './prisma-session.store.js';
 import { PrismaUserRepository } from './prisma-user.repository.js';
+import { SessionAuth } from './session-auth.provider.js';
 
+/**
+ * Cadastro e login. O AuthenticationModule liga um guard global: toda rota do backend exige
+ * login, a não ser que tenha `@Public()`.
+ */
 @Module({
   imports: [
     PrismaModule,
-    // Vale nas rotas com ThrottlerGuard, por IP. Cada hash de senha usa uns 128 MB:
-    // sem limite, muitos cadastros seguidos sobrecarregariam o servidor.
-    ThrottlerModule.forRoot({
-      throttlers: [{ ttl: minutes(1), limit: 10 }],
-      errorMessage: 'too.many.requests',
+    ThrottlerModule.forRoot(throttlerOptions),
+    AuthenticationModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        session: {
+          // Termina após 1 dia sem uso, ou 7 dias depois do login.
+          idleTtl: '1d',
+          absoluteTtl: '7d',
+          trustedOrigins: parseCorsOrigins(config.get<string>('CORS_ORIGINS')),
+        },
+      }),
     }),
   ],
   controllers: [AuthController],
   providers: [
     PrismaUserRepository,
-    // Cumpre a interface PasswordHasher do @meu-projeto/auth, com scrypt no custo padrão.
-    // Quando o login chegar, o AuthenticationModule passa a fornecê-lo, e este provider sai.
-    { provide: PasswordHasher, useFactory: () => new PasswordHasher() },
-    {
-      provide: RegisterUser,
+    PrismaSessionStore,
+    SessionAuth,
+    // O PasswordHasher (scrypt, no custo padrão) vem do AuthenticationModule.
+    ...[RegisterUser, AuthenticateUser].map((useCase) => ({
+      provide: useCase,
       useFactory: (users: PrismaUserRepository, hasher: PasswordHasher) =>
-        new RegisterUser(users, hasher),
+        new useCase(users, hasher),
       inject: [PrismaUserRepository, PasswordHasher],
-    },
+    })),
   ],
 })
 export class AuthModule {}

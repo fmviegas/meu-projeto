@@ -1,4 +1,5 @@
 import { Controller, Get, INestApplication, Logger, NotFoundException } from '@nestjs/common';
+import { Public } from '@nestjs/authentication';
 import { Test } from '@nestjs/testing';
 import {
   ConflictError,
@@ -18,6 +19,7 @@ class OddStatusError extends DomainError {
   override readonly statusCode: number = 200;
 }
 
+@Public()
 @Controller('filter-test')
 class ThrowingController {
   @Get('validation')

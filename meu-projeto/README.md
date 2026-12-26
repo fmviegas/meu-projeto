@@ -54,7 +54,7 @@ packages/
 |---|---|---|
 | `apps/frontend/.env` | `NEXT_PUBLIC_API_URL` | Endereço do backend. Fica visível no navegador: não guarde segredos aqui. |
 | `apps/backend/.env` | `PORT` | Porta do backend. |
-| `apps/backend/.env` | `CORS_ORIGINS` | Origens que podem chamar a API pelo navegador, separadas por vírgula. Sem ela, só `http://localhost:3000`. Em produção, informe o endereço do frontend. |
+| `apps/backend/.env` | `CORS_ORIGINS` | Origens que podem chamar a API pelo navegador, inclusive com o cookie do login, separadas por vírgula. Sem ela, só `http://localhost:3000`. Em produção, informe o endereço do frontend. |
 | `apps/backend/.env` | `DATABASE_URL` | Conexão com o Postgres. A do `.env.example` é a do banco de desenvolvimento, no Docker. |
 
 Ao criar uma variável, acrescente-a também ao `.env.example` do mesmo app.
@@ -100,7 +100,24 @@ Módulos atuais:
 | `auth` | `@meu-projeto/auth` | http://localhost:4000/auth |
 | `reports` | `@meu-projeto/reports` | http://localhost:4000/reports |
 
-O `auth` já cadastra usuários, em `POST /auth/register`: valida os dados, guarda só o hash da senha (scrypt) e recusa e-mail repetido. Respostas: 201, 409 (e-mail em uso), 422 (dados inválidos) e 429 (mais de 10 tentativas por minuto, por IP). Para testar à mão, use o [`auth.integration.http`](apps/backend/src/modules/auth/auth.integration.http) com a extensão REST Client do VS Code. Ainda não há login.
+O `auth` já cadastra usuários, em `POST /auth/register`: valida os dados, guarda só o hash da senha (scrypt) e recusa e-mail repetido. Respostas: 201, 409 (e-mail em uso), 422 (dados inválidos) e 429 (mais de 10 tentativas por minuto, por IP).
+
+O login usa sessões guardadas no banco e um cookie que o JavaScript da página não lê:
+
+| Rota | O que faz | Respostas |
+|---|---|---|
+| `POST /auth/login` | Confere e-mail e senha e cria o cookie | 200, 401 (e-mail ou senha errados, sem dizer qual), 422 e 429 |
+| `POST /auth/logout` | Encerra a sessão e apaga o cookie | 204 |
+| `GET /auth/me` | Devolve id, nome e e-mail de quem entrou | 200 e 401 |
+
+- A sessão termina após 1 dia sem uso, ou 7 dias depois do login.
+- O login aceita 5 tentativas a cada 15 minutos por e-mail e IP, e 30 por IP, contando as que deram certo.
+- No frontend, use `fetch(url, { credentials: 'include' })`: sem isso, o navegador não envia nem guarda o cookie.
+- Em produção, o site e a API precisam de HTTPS e do mesmo domínio (ex.: `app.exemplo.com` e `api.exemplo.com`), `CORS_ORIGINS` com o endereço do site e `NODE_ENV=production`. Atrás de um proxy, configure o `trust proxy` do Express, senão todos parecem ter o mesmo IP.
+
+Para testar à mão, use o [`auth.integration.http`](apps/backend/src/modules/auth/auth.integration.http) com a extensão REST Client do VS Code.
+
+**Toda rota do backend exige login**, a não ser que tenha `@Public()`, do `@nestjs/authentication`. Para saber quem entrou, use `@CurrentUser() user: LoggedUser`.
 
 O `reports` só devolve uma mensagem padrão.
 
@@ -114,6 +131,7 @@ O `reports` só devolve uma mensagem padrão.
 
 2. Acrescente o nome à lista `MODULES`, em `apps/frontend/src/app/page.tsx`, para ele aparecer na página inicial.
 3. Acrescente uma linha à tabela acima.
+4. O `GET /<nome>` do módulo novo já nasce protegido. Para a página inicial conseguir consultá-lo, ponha `@Public()` nele.
 
 ### Alterar um módulo
 

@@ -49,3 +49,52 @@ Content-Type: application/json
 
 ### Sem corpo: 422
 POST {{baseUrl}}/auth/register
+
+# --- Login: 5 tentativas a cada 15 minutos por e-mail e IP, contando as que deram certo. ---
+# Envie antes o cadastro da Maria, acima.
+
+### Entrar: 200, com o cookie em Set-Cookie
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "maria@example.com",
+  "password": "Senha#123"
+}
+
+### Quem sou eu: 200 depois de entrar, 401 depois de sair
+GET {{baseUrl}}/auth/me
+Cookie: {{login.response.headers.set-cookie}}
+
+### Sair: 204
+POST {{baseUrl}}/auth/logout
+Cookie: {{login.response.headers.set-cookie}}
+
+### Senha errada: 401
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "maria@example.com",
+  "password": "errada"
+}
+
+### E-mail inexistente: 401, com a mesma resposta
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "ninguem@example.com",
+  "password": "Senha#123"
+}
+
+### Página de outro site tentando entrar: 403
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+Origin: https://outro-site.example
+
+{
+  "email": "maria@example.com",
+  "password": "Senha#123"
+}
