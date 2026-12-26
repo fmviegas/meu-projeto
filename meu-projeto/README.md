@@ -32,9 +32,10 @@ O comando sobe os dois apps juntos. Para parar, use `Ctrl+C`.
 ```
 apps/
 ├── frontend/            Next.js (App Router, TypeScript, Tailwind)
-└── backend/             NestJS (configuração pelo .env, CORS ligado)
+└── backend/             NestJS (configuração pelo .env, CORS só para o frontend)
 modules/                 módulos de negócio, um pacote por pasta
 packages/
+├── shared/              entidade base, erros, repositórios e validação
 ├── ui/                  componentes React compartilhados
 ├── eslint-config/       configuração de ESLint compartilhada
 └── typescript-config/   tsconfig compartilhado
@@ -46,6 +47,7 @@ packages/
 |---|---|---|
 | `apps/frontend/.env` | `NEXT_PUBLIC_API_URL` | Endereço do backend. Fica visível no navegador: não guarde segredos aqui. |
 | `apps/backend/.env` | `PORT` | Porta do backend. |
+| `apps/backend/.env` | `CORS_ORIGINS` | Origens que podem chamar a API pelo navegador, separadas por vírgula. Sem ela, só `http://localhost:3000`. Em produção, informe o endereço do frontend. |
 
 Ao criar uma variável, acrescente-a também ao `.env.example` do mesmo app.
 
@@ -60,8 +62,11 @@ Todos rodam na raiz do projeto.
 | `npm run lint` | Lint de todos os pacotes |
 | `npm run check-types` | Checagem de tipos |
 | `npm run format` | Formata o código com o Prettier |
-| `npm test -w apps/backend` | Testes unitários do backend |
-| `npm run test:e2e -w apps/backend` | Testes de ponta a ponta do backend |
+| `npm test` | Testes unitários de todos os pacotes |
+| `npm run test:e2e` | Testes de ponta a ponta do backend |
+| `npm test -w apps/backend` | Testes unitários só do backend |
+
+O GitHub Actions roda build, lint, tipos e testes a cada push na `master` e em cada pull request (`.github/workflows/ci.yml`, na raiz do repositório).
 
 ## Módulos
 

@@ -4,3 +4,7 @@
 .claude/skills/config-project-fullstack
 .claude/skills/config-new-module
 .claude/skills/config-shared
+
+# Projeto de referência e backup: ficam só nesta máquina.
+/projeto/
+/meu-projeto.zip
