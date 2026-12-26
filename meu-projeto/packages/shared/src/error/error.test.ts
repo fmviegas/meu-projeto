@@ -1,5 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
-import { DomainError, NotFoundError, UnauthorizedError, ValidationError } from '../index';
+import {
+  DomainError,
+  NotFoundError,
+  UnauthorizedError,
+  ValidationError,
+  ValidationException,
+} from '../index';
 
 describe('DomainError', () => {
   it('extends the native Error with status 500 by default', () => {
@@ -35,5 +41,41 @@ describe.each([
 
   it('accepts a custom message', () => {
     expect(new ErrorClass('custom').message).toBe('custom');
+  });
+});
+
+describe('ValidationError', () => {
+  it('with a field and an error code, builds the fullCode used as translation key', () => {
+    const error = new ValidationError('user.email', 'invalid.email');
+
+    expect(error.fieldCode).toBe('user.email');
+    expect(error.errorCode).toBe('invalid.email');
+    expect(error.fullCode).toBe('user.email.invalid.email');
+    expect(error.message).toBe('user.email.invalid.email');
+    expect(error.statusCode).toBe(422);
+  });
+
+  it('with only a message, uses the generic key and keeps the message and the cause', () => {
+    const cause = new Error('root');
+    const error = new ValidationError('Invalid form', { cause });
+
+    expect(error.fullCode).toBe('validation.failed');
+    expect(error.message).toBe('Invalid form');
+    expect(error.cause).toBe(cause);
+    expect(error.fieldCode).toBeUndefined();
+    expect(error.errorCode).toBeUndefined();
+  });
+});
+
+describe('ValidationException', () => {
+  it('is a DomainError with status 422 that carries every ValidationError', () => {
+    const errors = [new ValidationError('user.id', 'required'), new ValidationError('user.name', 'min.length')];
+    const exception = new ValidationException(errors);
+
+    expect(exception).toBeInstanceOf(DomainError);
+    expect(exception.name).toBe('ValidationException');
+    expect(exception.statusCode).toBe(422);
+    expect(exception.message).toBe('Validation failed');
+    expect(exception.errors).toBe(errors);
   });
 });
