@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { IntegerRule, MaxRule, MinRule, RangeRule, type ValidationRule } from '../index';
+import { IntegerRule, MaxRule, MinRule, PrecisionRule, RangeRule, type ValidationRule } from '../index';
 
 function check(rule: ValidationRule, code: string, valid: unknown[], invalid: unknown[]): void {
   for (const value of valid) expect([value, rule.validate(value)]).toEqual([value, null]);
@@ -27,5 +27,20 @@ describe('MinRule, MaxRule e RangeRule', () => {
     expect(() => new MaxRule(Infinity)).toThrow(RangeError);
     expect(() => new RangeRule(0, NaN)).toThrow(RangeError);
     expect(() => new RangeRule(5, 4)).toThrow(RangeError);
+  });
+});
+
+describe('PrecisionRule', () => {
+  it('limita as casas decimais, inclusive em notação científica', () => {
+    check(new PrecisionRule(2), 'max.decimals', [0, 10, 10.5, -10.55, 1e21, 1.5e21, null, undefined], [
+      10.555, 0.1 + 0.2, 1e-7, '10.55', NaN, Infinity,
+    ]);
+    check(new PrecisionRule(0), 'max.decimals', [3, 3.0], [3.1]);
+    check(new PrecisionRule(8), 'max.decimals', [1e-7, 1.5e-7], [1.55e-7]);
+  });
+
+  it('rejeita um limite negativo ou decimal', () => {
+    expect(() => new PrecisionRule(-1)).toThrow(RangeError);
+    expect(() => new PrecisionRule(1.5)).toThrow(RangeError);
   });
 });

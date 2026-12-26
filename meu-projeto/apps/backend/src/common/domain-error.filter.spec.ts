@@ -1,6 +1,7 @@
 import { Controller, Get, INestApplication, Logger, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
+  ConflictError,
   DomainError,
   EmailRule,
   NotFoundError,
@@ -35,6 +36,11 @@ class ThrowingController {
   @Get('not-found')
   notFound() {
     throw new NotFoundError('Usuário não encontrado');
+  }
+
+  @Get('conflict')
+  conflict() {
+    throw new ConflictError('E-mail já cadastrado');
   }
 
   @Get('unauthorized')
@@ -97,6 +103,7 @@ describe('DomainErrorFilter', () => {
   it.each([
     ['validation-error', 422, 'Cadastro inválido', 'Unprocessable Entity'],
     ['not-found', 404, 'Usuário não encontrado', 'Not Found'],
+    ['conflict', 409, 'E-mail já cadastrado', 'Conflict'],
     ['unauthorized', 401, 'Unauthorized', 'Unauthorized'],
   ])('responde /%s com o statusCode e a mensagem do erro', async (path, statusCode, message, error) => {
     const res = await get(path).expect(statusCode);

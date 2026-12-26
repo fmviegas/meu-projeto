@@ -40,6 +40,8 @@ export class User extends Entity<UserProps> {
 - **id:** UUID em texto. Se não for informado, a entidade gera um UUID versão 4 (biblioteca `uuid`). Um id informado tem de ser um UUID, de qualquer versão; se não for, o construtor lança `ValidationException` com `entity.id.invalid.uuid`.
 - **validate():** o construtor da base chama `validate()`, então uma entidade criada é sempre válida. Leia os dados de `this.props`: os campos declarados na classe concreta ainda não existem quando `validate()` roda.
 - **props:** congelados (`Object.freeze`), não podem ser alterados depois da criação. Exponha cada campo com um getter.
+- **createdAt e updatedAt:** `Date`. Sem valor, `createdAt` é o momento atual e `updatedAt` repete `createdAt`. Ao ler do banco, passe as duas. Uma data inválida lança `ValidationException` (`entity.createdAt.invalid.date`).
+- **clone(mudanças):** a forma de alterar uma entidade: `user.clone({ name: 'Ana Souza' })` devolve uma cópia validada, com o mesmo id e `createdAt` e com `updatedAt` atual. A original não muda. Exige que o construtor da classe concreta receba só os props.
 - **equals(outra):** verdadeiro quando as duas entidades são da mesma classe e têm o mesmo id. Os outros campos não importam.
 
 O shared usa o `uuid` 11, a última versão que também é distribuída em CommonJS. A partir da 12, o `uuid` é só ESM, e o Jest dos pacotes (em CommonJS) não o carrega sem a flag experimental `--experimental-vm-modules`.
@@ -129,6 +131,7 @@ O exemplo completo, com um repositório em memória e os testes, está em `src/d
 | `ValidationError` | 422 | Uma falha de validação. `new ValidationError('user.email', 'invalid.email')` tem `fullCode` = `user.email.invalid.email` |
 | `ValidationException` | 422 | Todas as falhas de uma validação, em `errors` |
 | `NotFoundError` | 404 | Recurso não encontrado |
+| `ConflictError` | 409 | Conflito com o estado atual, como um registro duplicado recusado pelo banco |
 | `UnauthorizedError` | 401 | Sem autenticação |
 
 No backend, o `DomainErrorFilter` transforma esses erros em respostas HTTP com o status de cada um.
@@ -167,11 +170,13 @@ Ao escrever uma regra nova, comece o `validate` com `if (isEmpty(value)) return 
 | `MaxLengthRule(max)` | `max.length` | Até `max` caracteres |
 | `RangeLengthRule(min, max)` | `range.length` | Entre `min` e `max` caracteres |
 | `PatternRule(regex, code?)` | `invalid.format` ou `code` | Casa com a expressão regular |
+| `PersonNameRule({ fullName? })` | `invalid.name` | Nome de pessoa: letras com acento, hífen, apóstrofo e ponto de abreviação, sem espaços sobrando. Com `fullName: true`, exige sobrenome |
 | `InRule(valores, code?)` | `not.allowed` ou `code` | É um dos valores permitidos (comparação estrita) |
 | **Números** | | |
 | `IntegerRule` | `invalid.integer` | Inteiro seguro. Rejeita `1.5`, `NaN` e o texto `'1'` |
 | `MinRule(min)` / `MaxRule(max)` | `min.value` / `max.value` | Número finito dentro do limite |
 | `RangeRule(min, max)` | `range.value` | Número finito entre `min` e `max` |
+| `PrecisionRule(max)` | `max.decimals` | Número finito com até `max` casas decimais (`2` para reais). Arredonde o resultado de contas antes: `0.1 + 0.2` tem 17 casas |
 | **Identificadores e web** | | |
 | `UuidRule(versão?)` | `invalid.uuid` | UUID das versões 1 a 8, ou só da versão informada (`new UuidRule(4)`) |
 | `EmailRule` | `invalid.email` | Endereço ASCII com domínio contendo ponto |

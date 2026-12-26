@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import {
   EmailRule,
   Entity,
@@ -129,6 +129,93 @@ describe('Entity', () => {
         (props as { name: string }).name = 'Outro';
       }).toThrow(TypeError);
       expect(user.name).toBe(valid.name);
+    });
+  });
+
+  describe('createdAt e updatedAt', () => {
+    const created = new Date('2026-01-01T00:00:00.000Z');
+    const updated = new Date('2026-02-01T00:00:00.000Z');
+
+    it('usam o momento atual quando não são informadas', () => {
+      const before = Date.now();
+      const user = new User(valid);
+
+      expect(user.createdAt.getTime()).toBeGreaterThanOrEqual(before);
+      expect(user.createdAt.getTime()).toBeLessThanOrEqual(Date.now());
+      expect(user.updatedAt).toEqual(user.createdAt);
+    });
+
+    it('mantêm as datas informadas, e updatedAt repete createdAt se faltar', () => {
+      const user = new User({ ...valid, createdAt: created, updatedAt: updated });
+
+      expect([user.createdAt, user.updatedAt]).toEqual([created, updated]);
+      expect(new User({ ...valid, createdAt: created }).updatedAt).toEqual(created);
+    });
+
+    it('rejeitam datas inválidas e textos', () => {
+      const invalid = new Date('x');
+      const text = '2026-01-01' as unknown as Date;
+
+      expect(validationCodes(() => new User({ ...valid, createdAt: invalid }))).toEqual(['entity.createdAt.invalid.date']);
+      expect(validationCodes(() => new User({ ...valid, createdAt: text, updatedAt: invalid }))).toEqual([
+        'entity.createdAt.invalid.date',
+        'entity.updatedAt.invalid.date',
+      ]);
+      expect(validationCodes(() => new User({ ...valid, updatedAt: null as unknown as Date }))).toEqual([
+        'entity.updatedAt.required',
+      ]);
+    });
+
+    it('não mudam quando alguém altera o Date recebido ou devolvido', () => {
+      const date = new Date(created);
+      const user = new User({ ...valid, createdAt: date });
+      date.setFullYear(1999);
+      user.createdAt.setFullYear(1999);
+      user.updatedAt.setFullYear(1999);
+
+      expect([user.createdAt, user.updatedAt]).toEqual([created, created]);
+    });
+  });
+
+  describe('clone', () => {
+    const created = new Date('2026-01-01T00:00:00.000Z');
+    const now = new Date('2026-03-01T00:00:00.000Z');
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('aplica as mudanças, mantém o id e createdAt, e atualiza updatedAt', () => {
+      const user = new User({ ...valid, id: knownId, createdAt: created });
+      const changed = user.clone({ name: 'Ana Souza' });
+
+      expect(changed).toBeInstanceOf(User);
+      expect([changed.id, changed.name, changed.email]).toEqual([knownId, 'Ana Souza', valid.email]);
+      expect([changed.createdAt, changed.updatedAt]).toEqual([created, now]);
+      expect(changed.equals(user)).toBe(true);
+    });
+
+    it('não muda a original', () => {
+      const user = new User({ ...valid, createdAt: created });
+      user.clone({ name: 'Ana Souza' });
+
+      expect([user.name, user.updatedAt]).toEqual([valid.name, created]);
+    });
+
+    it('valida as mudanças', () => {
+      expect(validationCodes(() => new User(valid).clone({ email: 'ana' }))).toEqual(['user.email.invalid.email']);
+    });
+
+    it('usa o updatedAt informado e ignora id e createdAt vindos sem tipo', () => {
+      const user = new User({ ...valid, id: knownId, createdAt: created });
+      const untyped = { id: '01890a5d-ac96-774b-bcce-b302099a8057', createdAt: now, updatedAt: created };
+      const changed = user.clone(untyped);
+
+      expect([changed.id, changed.createdAt, changed.updatedAt]).toEqual([knownId, created, created]);
     });
   });
 

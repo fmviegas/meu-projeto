@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  ConflictError,
   DomainError,
   NotFoundError,
   UnauthorizedError,
@@ -27,6 +28,7 @@ describe('DomainError', () => {
 describe.each([
   [ValidationError, 'ValidationError', 422, 'Validation failed'],
   [NotFoundError, 'NotFoundError', 404, 'Resource not found'],
+  [ConflictError, 'ConflictError', 409, 'Resource conflict'],
   [UnauthorizedError, 'UnauthorizedError', 401, 'Unauthorized'],
 ])('%p', (ErrorClass, name, statusCode, defaultMessage) => {
   it(`is a DomainError with status ${statusCode}`, () => {
