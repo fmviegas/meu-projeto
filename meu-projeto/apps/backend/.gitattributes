@@ -1,1 +1,4 @@
 * text=auto eol=lf
+src/prisma/contract.json text eol=lf linguist-generated
+src/prisma/contract.d.ts text eol=lf linguist-generated
+migrations/** text eol=lf

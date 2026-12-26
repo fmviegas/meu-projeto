@@ -4,7 +4,7 @@ Monorepo fullstack com **Next.js** no frontend e **NestJS** no backend, organiza
 
 ## Como rodar
 
-Você precisa do Node.js e do npm. As versões exigidas estão em `engines` e `devEngines`, no `package.json`.
+Você precisa do Node.js, do npm e do Docker, que roda o banco. As versões exigidas estão em `engines` e `devEngines`, no `package.json`.
 
 Na primeira vez, instale as dependências e crie os arquivos `.env`, que não vão para o git:
 
@@ -14,13 +14,20 @@ cp apps/frontend/.env.example apps/frontend/.env
 cp apps/backend/.env.example apps/backend/.env
 ```
 
+Com o Docker aberto, ligue o banco e crie as tabelas:
+
+```bash
+npm run db:start -w apps/backend
+npm run db:migrate -w apps/backend
+```
+
 Depois, sempre a partir desta pasta:
 
 ```bash
 npm run dev
 ```
 
-O comando sobe os dois apps juntos. Para parar, use `Ctrl+C`.
+O comando sobe os dois apps juntos. O backend só sobe com o banco ligado (`db:start`). Para parar, use `Ctrl+C`.
 
 | App | Endereço |
 |---|---|
@@ -32,7 +39,7 @@ O comando sobe os dois apps juntos. Para parar, use `Ctrl+C`.
 ```
 apps/
 ├── frontend/            Next.js (App Router, TypeScript, Tailwind)
-└── backend/             NestJS (configuração pelo .env, CORS só para o frontend)
+└── backend/             NestJS (configuração pelo .env, CORS só para o frontend, Prisma e Postgres)
 modules/                 módulos de negócio, um pacote por pasta
 packages/
 ├── shared/              entidade base, erros, repositórios e validação
@@ -48,6 +55,7 @@ packages/
 | `apps/frontend/.env` | `NEXT_PUBLIC_API_URL` | Endereço do backend. Fica visível no navegador: não guarde segredos aqui. |
 | `apps/backend/.env` | `PORT` | Porta do backend. |
 | `apps/backend/.env` | `CORS_ORIGINS` | Origens que podem chamar a API pelo navegador, separadas por vírgula. Sem ela, só `http://localhost:3000`. Em produção, informe o endereço do frontend. |
+| `apps/backend/.env` | `DATABASE_URL` | Conexão com o Postgres. A do `.env.example` é a do banco de desenvolvimento, no Docker. |
 
 Ao criar uma variável, acrescente-a também ao `.env.example` do mesmo app.
 
@@ -66,6 +74,16 @@ Todos rodam na raiz do projeto.
 | `npm run test:e2e` | Testes de ponta a ponta do backend |
 | `npm test -w apps/backend` | Testes unitários só do backend |
 
+Os do banco são do backend, então levam `-w apps/backend` no fim:
+
+| Comando | O que faz |
+|---|---|
+| `npm run db:start` / `npm run db:stop` | Liga e desliga o banco. Desligar não apaga os dados |
+| `npm run db:plan -w apps/backend -- --name <nome>` | Cria uma migração a partir de `apps/backend/src/prisma/*.prisma` |
+| `npm run db:migrate` | Aplica as migrações pendentes |
+| `npm run db:studio` | Abre o navegador de dados |
+| `npm run test:db` | Testes que usam o banco, num banco separado (`meu_projeto_test`). O CI não roda estes |
+
 O GitHub Actions roda build, lint, tipos e testes a cada push na `master` e em cada pull request (`.github/workflows/ci.yml`, na raiz do repositório).
 
 ## Módulos
@@ -82,7 +100,9 @@ Módulos atuais:
 | `auth` | `@meu-projeto/auth` | http://localhost:4000/auth |
 | `reports` | `@meu-projeto/reports` | http://localhost:4000/reports |
 
-O `auth` já tem a entidade `User` e o caso de uso `RegisterUser` (em `modules/auth/src/user`), e o backend já gera o hash da senha (scrypt, pelo `@nestjs/authentication`). Ainda faltam o banco e o endpoint de cadastro. No backend, os dois módulos só devolvem uma mensagem padrão: ainda não há login nem relatórios.
+O `auth` já cadastra usuários, em `POST /auth/register`: valida os dados, guarda só o hash da senha (scrypt) e recusa e-mail repetido. Respostas: 201, 409 (e-mail em uso), 422 (dados inválidos) e 429 (mais de 10 tentativas por minuto, por IP). Para testar à mão, use o [`auth.integration.http`](apps/backend/src/modules/auth/auth.integration.http) com a extensão REST Client do VS Code. Ainda não há login.
+
+O `reports` só devolve uma mensagem padrão.
 
 ### Criar um módulo
 

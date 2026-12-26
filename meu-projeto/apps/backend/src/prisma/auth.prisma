@@ -1,0 +1,12 @@
+// use prisma-8
+
+model User {
+  id           Uuid     @id
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @map("created_at")
+  updatedAt    DateTime @map("updated_at")
+
+  @@map("users")
+}

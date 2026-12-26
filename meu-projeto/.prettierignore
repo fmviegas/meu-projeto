@@ -1,0 +1,2 @@
+apps/backend/migrations/
+apps/backend/src/prisma/contract.d.ts

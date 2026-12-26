@@ -1,0 +1,24 @@
+# Postgres de desenvolvimento, só para esta máquina (a porta não fica aberta na rede).
+# Usuário, senha, banco e porta têm de ser os mesmos do DATABASE_URL, no .env.
+name: meu-projeto-db
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: meu_projeto
+      POSTGRES_PASSWORD: meu_projeto
+      POSTGRES_DB: meu_projeto
+    ports:
+      - '127.0.0.1:6467:5432'
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      # Pelo TCP: durante a criação do banco, o Postgres só atende pelo socket.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U meu_projeto -d meu_projeto']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  data:

@@ -1,0 +1,12 @@
+// use prisma-8
+
+// O que o banco precisa ter. As tabelas ficam em um arquivo por módulo, nesta pasta
+// (ex.: auth.prisma), cada um começando também com "// use prisma-8".
+// Depois de mudar uma tabela, na raiz do projeto:
+//   npm run db:plan -w apps/backend -- --name <o-que-mudou>
+//   npm run db:migrate -w apps/backend
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}

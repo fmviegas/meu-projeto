@@ -6,6 +6,7 @@ import { DomainErrorFilter } from './common/domain-error.filter.js';
 import { ConfigModule } from '@nestjs/config';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
     imports: [
@@ -14,6 +15,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
         }),
         ReportsModule,
         AuthModule,
+        PrismaModule,
     ],
     controllers: [AppController],
     providers: [

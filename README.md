@@ -16,7 +16,7 @@ O Claude Code procura skills em `.claude/skills`, que não vai para o git. Depoi
 
 ```powershell
 New-Item -ItemType Directory -Force -Path .claude\skills
-foreach ($skill in 'config-project-fullstack', 'config-new-module', 'config-shared') {
+foreach ($skill in 'config-project-fullstack', 'config-new-module', 'config-shared', 'config-prisma', 'backend-prisma-tables', 'backend-prisma-repository') {
     New-Item -ItemType Junction -Path ".claude\skills\$skill" -Target "D:\Projetos\repositorio-skills\skills\$skill"
 }
 ```

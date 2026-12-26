@@ -1,0 +1,51 @@
+# Testes manuais do módulo auth, com a extensão REST Client do VS Code (humao.rest-client).
+# Antes: npm run db:start -w apps/backend e npm run dev, na raiz do projeto.
+# O cadastro aceita 10 tentativas por minuto; depois disso, qualquer uma responde 429.
+
+@baseUrl = http://localhost:4000
+
+### O módulo está no ar: 200
+GET {{baseUrl}}/auth
+
+### Cadastro válido: 201 (o e-mail muda a cada envio)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "João Silva",
+  "email": "joao.{{$timestamp}}@example.com",
+  "password": "Senha#123"
+}
+
+### E-mail repetido: 201 no primeiro envio, 409 nos seguintes
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Maria Souza",
+  "email": "maria@example.com",
+  "password": "Senha#123"
+}
+
+### Todos os campos inválidos: 422, com uma falha ou mais por campo
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "J",
+  "email": "joao",
+  "password": "123"
+}
+
+### Só a senha fraca: 422
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "João Silva",
+  "email": "joao@example.com",
+  "password": "senhafraca"
+}
+
+### Sem corpo: 422
+POST {{baseUrl}}/auth/register
