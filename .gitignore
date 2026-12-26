@@ -5,6 +5,7 @@
 .claude/skills/config-new-module
 .claude/skills/config-shared
 .claude/skills/config-prisma
+.claude/skills/config-auth
 .claude/skills/backend-prisma-tables
 .claude/skills/backend-prisma-repository
 .claude/skills/module-entity
