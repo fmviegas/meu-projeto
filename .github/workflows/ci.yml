@@ -35,3 +35,8 @@ jobs:
       - run: npm run check-types
       - run: npm test
       - run: npm run test:e2e
+      # Por último: os testes acima têm de passar sem banco e sem .env.
+      # É o mesmo Postgres do desenvolvimento, do docker-compose.yml do backend.
+      - run: cp apps/backend/.env.example apps/backend/.env
+      - run: npm run db:start -w apps/backend
+      - run: npm run test:db -w apps/backend

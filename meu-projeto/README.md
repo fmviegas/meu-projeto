@@ -82,9 +82,9 @@ Os do banco são do backend, então levam `-w apps/backend` no fim:
 | `npm run db:plan -w apps/backend -- --name <nome>` | Cria uma migração a partir de `apps/backend/src/prisma/*.prisma` |
 | `npm run db:migrate` | Aplica as migrações pendentes |
 | `npm run db:studio` | Abre o navegador de dados |
-| `npm run test:db` | Testes que usam o banco, num banco separado (`meu_projeto_test`). O CI não roda estes |
+| `npm run test:db` | Testes que usam o banco, num banco separado (`meu_projeto_test`) |
 
-O GitHub Actions roda build, lint, tipos e testes a cada push na `master` e em cada pull request (`.github/workflows/ci.yml`, na raiz do repositório).
+O GitHub Actions roda build, lint, tipos e testes, inclusive os do banco, a cada push na `master` e em cada pull request (`.github/workflows/ci.yml`, na raiz do repositório).
 
 ## Módulos
 
