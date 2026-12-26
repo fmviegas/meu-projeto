@@ -11,8 +11,8 @@ import {
 } from '../index';
 
 function check(rule: ValidationRule, code: string, valid: unknown[], invalid: unknown[]): void {
-  for (const value of valid) expect(rule.validate(value)).toBeNull();
-  for (const value of invalid) expect(rule.validate(value)).toBe(code);
+  for (const value of valid) expect([value, rule.validate(value)]).toEqual([value, null]);
+  for (const value of invalid) expect([value, rule.validate(value)]).toEqual([value, code]);
 }
 
 describe('RequiredRule', () => {
@@ -27,7 +27,7 @@ describe('EmailRule', () => {
       new EmailRule(),
       'invalid.email',
       ['ana@example.org', 'ana.silva+dev@sub.example.com.br'],
-      [null, 2, '', 'ana', 'a@b', '@a.org', 'a@@b.org', 'a b@c.org', 'a..b@c.org',
+      [2, 'ana', 'a@b', '@a.org', 'a@@b.org', 'a b@c.org', 'a..b@c.org',
         'a@-b.com', 'a@b..com', 'a@b.org ', '<ana>@b.org', `${'a'.repeat(65)}@b.org`,
         `a@${'b'.repeat(250)}.org`],
     );
@@ -36,10 +36,10 @@ describe('EmailRule', () => {
 
 describe('regras de comprimento', () => {
   it('incluem os limites e rejeitam tipos incorretos', () => {
-    check(new MinLengthRule(2), 'min.length', ['ab', 'abc'], ['', 'a', null, ['a', 'b']]);
-    check(new MaxLengthRule(2), 'max.length', ['', 'ab'], ['abc', undefined, 2]);
+    check(new MinLengthRule(2), 'min.length', ['ab', 'abc'], ['a', ['a', 'b']]);
+    check(new MaxLengthRule(2), 'max.length', ['ab'], ['abc', 2]);
     check(new RangeLengthRule(2, 4), 'range.length', ['ab', 'abc', 'abcd'], ['a', 'abcde', {}]);
-    check(new RangeLengthRule(0, 0), 'range.length', [''], ['a', null]);
+    check(new RangeLengthRule(1, 1), 'range.length', ['a'], ['ab', 7]);
   });
 });
 
@@ -48,9 +48,9 @@ describe('DateRule', () => {
     check(
       new DateRule(),
       'invalid.date',
-      [new Date(0), '2000-02-29', '2024-12-31'],
-      [null, 0, new Date(NaN), '1900-02-29', '2024-04-31', '2024-13-01', '2024-01-00',
-        '31/12/2024', '2024-1-1', ''],
+      [new Date(0), '2000-02-29', '2024-12-31', '0001-01-01'],
+      [0, new Date(NaN), '1900-02-29', '2024-04-31', '2024-13-01', '2024-01-00',
+        '31/12/2024', '2024-1-1', '2024-12-31T00:00:00Z'],
     );
   });
 });
@@ -66,7 +66,7 @@ describe('AgeRule', () => {
       new AgeRule(18, 60),
       'age.range',
       ['2008-06-15', new Date('1966-06-15'), '1965-06-16'],
-      ['2008-06-16', '1965-06-15', '2000-02-31', new Date(NaN), null],
+      ['2008-06-16', '1965-06-15', '2000-02-31', new Date(NaN), 18],
     );
     check(new AgeRule(0, 0), 'age.range', ['2026-06-15'], ['2026-06-16']);
   });

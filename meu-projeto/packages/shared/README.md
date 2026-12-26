@@ -1,0 +1,97 @@
+# @meu-projeto/shared
+
+Pacote de infraestrutura usado pelos módulos e pelo backend: classes de erro e o validador de campos.
+
+```bash
+npm run build   # compila para dist/
+npm test        # testes (Jest)
+```
+
+## Erros
+
+| Classe | Status HTTP | Uso |
+|---|---|---|
+| `DomainError` | 500 | Base de todos os erros da aplicação |
+| `ValidationError` | 422 | Uma falha de validação. `new ValidationError('user.email', 'invalid.email')` tem `fullCode` = `user.email.invalid.email` |
+| `ValidationException` | 422 | Todas as falhas de uma validação, em `errors` |
+| `NotFoundError` | 404 | Recurso não encontrado |
+| `UnauthorizedError` | 401 | Sem autenticação |
+
+No backend, o `DomainErrorFilter` transforma esses erros em respostas HTTP com o status de cada um.
+
+## Validação
+
+```ts
+import { EmailRule, MinLengthRule, RequiredRule, CpfRule, Validator } from '@meu-projeto/shared';
+
+Validator.validate([
+  { fieldCode: 'user.name', value: user.name, rules: [new RequiredRule(), new MinLengthRule(3)] },
+  { fieldCode: 'user.email', value: user.email, rules: [new RequiredRule(), new EmailRule()] },
+  { fieldCode: 'user.cpf', value: user.cpf, rules: [new CpfRule()] }, // opcional
+]);
+```
+
+O `Validator.validate` roda todas as regras de todos os campos, na ordem declarada. Se tudo for válido, não retorna nada. Se algo falhar, lança uma única `ValidationException` com um `ValidationError` por falha. Use o `fullCode` de cada erro como chave de tradução.
+
+### Campo opcional
+
+**Só a `RequiredRule` reprova um valor vazio** (`null`, `undefined` ou texto em branco). Todas as outras regras aprovam o vazio:
+
+- `[new EmailRule()]`: opcional, mas, se vier, tem de ser um e-mail válido;
+- `[new RequiredRule(), new EmailRule()]`: obrigatório e válido. Vazio gera só `required`.
+
+Ao escrever uma regra nova, comece o `validate` com `if (isEmpty(value)) return null;`.
+
+### Regras
+
+| Regra | Código | Critério |
+|---|---|---|
+| **Presença** | | |
+| `RequiredRule` | `required` | Rejeita `null`, `undefined`, texto em branco e lista vazia. Aceita `0` e `false` |
+| **Texto** | | |
+| `MinLengthRule(min)` | `min.length` | Pelo menos `min` caracteres |
+| `MaxLengthRule(max)` | `max.length` | Até `max` caracteres |
+| `RangeLengthRule(min, max)` | `range.length` | Entre `min` e `max` caracteres |
+| `PatternRule(regex, code?)` | `invalid.format` ou `code` | Casa com a expressão regular |
+| `InRule(valores, code?)` | `not.allowed` ou `code` | É um dos valores permitidos (comparação estrita) |
+| **Números** | | |
+| `IntegerRule` | `invalid.integer` | Inteiro seguro. Rejeita `1.5`, `NaN` e o texto `'1'` |
+| `MinRule(min)` / `MaxRule(max)` | `min.value` / `max.value` | Número finito dentro do limite |
+| `RangeRule(min, max)` | `range.value` | Número finito entre `min` e `max` |
+| **Identificadores e web** | | |
+| `UuidRule(versão?)` | `invalid.uuid` | UUID das versões 1 a 8, ou só da versão informada (`new UuidRule(4)`) |
+| `EmailRule` | `invalid.email` | Endereço ASCII com domínio contendo ponto |
+| `UrlRule({ protocols? })` | `invalid.url` | URL absoluta com host. Por padrão só `http` e `https` |
+| **Senha** | | |
+| `StrongPasswordRule(opções?)` | `password.min.length`, `password.max.length`, `password.uppercase`, `password.lowercase`, `password.digit`, `password.symbol` | Por padrão: de 8 a 128 caracteres, com maiúscula, minúscula, número e símbolo. Devolve a primeira exigência que falhar. Opções: `minLength`, `maxLength` e `uppercase`, `lowercase`, `digit`, `symbol` (`false` desliga) |
+| **Documentos brasileiros** | | |
+| `CpfRule` | `invalid.cpf` | Dígitos verificadores corretos, com máscara (`529.982.247-25`) ou sem |
+| `CnpjRule` | `invalid.cnpj` | Numérico ou alfanumérico (`12.ABC.345/01DE-35`), com máscara ou sem |
+| `CepRule` | `invalid.cep` | `01310-100` ou `01310100`. Não confere se o CEP existe |
+| `PhoneBrRule` | `invalid.phone` | Fixo ou celular com DDD válido e `+55` opcional: `(11) 91234-5678`, `+55 11 3123-4567` |
+| **Datas** | | |
+| `DateRule` | `invalid.date` | `Date` válido ou `AAAA-MM-DD` existente |
+| `DateBrRule` | `invalid.date` | `DD/MM/AAAA` existente |
+| `DateTimeRule` | `invalid.datetime` | `Date` válido ou ISO 8601 com fuso: `2026-12-25T21:00:00-03:00` ou `...Z` |
+| `AgeRule(min, max)` | `age.range` | Data de nascimento (como em `DateRule`) com idade entre `min` e `max` anos completos |
+| `PastDateRule` | `date.not.past` | Antes de hoje (datas sem hora) ou de agora (data e hora). Se não for data: `invalid.date` |
+| `FutureDateRule` | `date.not.future` | Depois de hoje ou de agora. Se não for data: `invalid.date` |
+
+Os limites das regras são inclusivos. Uma configuração inválida (como mínimo maior que o máximo) lança `RangeError` no construtor. Datas sem hora usam o calendário UTC. O valor de tipo errado (um número numa regra de texto, por exemplo) recebe o código da própria regra.
+
+### Regra personalizada
+
+Uma regra é qualquer objeto com `validate(value)` que devolve `null` quando o valor é válido ou o código da falha:
+
+```ts
+import { isEmpty, type ValidationRule } from '@meu-projeto/shared';
+
+export class SkuRule implements ValidationRule {
+  validate(value: unknown): string | null {
+    if (isEmpty(value)) return null;
+    return typeof value === 'string' && /^[A-Z]{3}-\d{4}$/.test(value) ? null : 'invalid.sku';
+  }
+}
+```
+
+Para um formato simples, basta `new PatternRule(/^[A-Z]{3}-\d{4}$/, 'invalid.sku')`.

@@ -1,10 +1,10 @@
+import { isEmpty } from './empty';
 import type { ValidationRule } from './validation-rule.interface';
 
 export class RequiredRule implements ValidationRule {
   validate(value: unknown): string | null {
-    if (typeof value === 'string') return value.trim().length > 0 ? null : 'required';
     if (Array.isArray(value)) return value.length > 0 ? null : 'required';
-    return value === null || value === undefined ? 'required' : null;
+    return isEmpty(value) ? 'required' : null;
   }
 }
 
@@ -13,6 +13,7 @@ const domainLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 
 export class EmailRule implements ValidationRule {
   validate(value: unknown): string | null {
+    if (isEmpty(value)) return null;
     if (typeof value !== 'string' || value.length > 254) return 'invalid.email';
     const [local, domain, extra] = value.split('@');
     if (extra !== undefined || !domain || local.length > 64) {

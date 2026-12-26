@@ -1,4 +1,5 @@
 import { checkBounds } from './bounds';
+import { isEmpty } from './empty';
 import type { ValidationRule } from './validation-rule.interface';
 
 export class MinLengthRule implements ValidationRule {
@@ -7,6 +8,7 @@ export class MinLengthRule implements ValidationRule {
   }
 
   validate(value: unknown): string | null {
+    if (isEmpty(value)) return null;
     return typeof value === 'string' && value.length >= this.min ? null : 'min.length';
   }
 }
@@ -17,6 +19,7 @@ export class MaxLengthRule implements ValidationRule {
   }
 
   validate(value: unknown): string | null {
+    if (isEmpty(value)) return null;
     return typeof value === 'string' && value.length <= this.max ? null : 'max.length';
   }
 }
@@ -27,6 +30,7 @@ export class RangeLengthRule implements ValidationRule {
   }
 
   validate(value: unknown): string | null {
+    if (isEmpty(value)) return null;
     const valid = typeof value === 'string' && value.length >= this.min && value.length <= this.max;
     return valid ? null : 'range.length';
   }

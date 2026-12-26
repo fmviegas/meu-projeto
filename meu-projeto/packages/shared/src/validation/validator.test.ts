@@ -54,16 +54,25 @@ describe('Validator', () => {
   it('avalia um campo isolado sem acumular erros entre chamadas', () => {
     const email: ValidationField = {
       fieldCode: 'user.email',
-      value: '',
-      rules: [new RequiredRule(), new EmailRule()],
+      value: 'ana',
+      rules: [new RequiredRule(), new MinLengthRule(6), new EmailRule()],
     };
 
-    const exception = expectCodes([email], ['user.email.required', 'user.email.invalid.email']);
+    const exception = expectCodes([email], ['user.email.min.length', 'user.email.invalid.email']);
     expect(exception.errors[1].fieldCode).toBe('user.email');
     expect(exception.errors[1].errorCode).toBe('invalid.email');
 
     expect(Validator.validate([{ ...email, value: 'ana@example.com' }])).toBeUndefined();
-    expectCodes([email], ['user.email.required', 'user.email.invalid.email']);
+    expectCodes([email], ['user.email.min.length', 'user.email.invalid.email']);
+  });
+
+  it('num campo vazio, só a RequiredRule falha; sem ela, o campo é opcional', () => {
+    const rules = [new EmailRule(), new MinLengthRule(6)];
+
+    expectCodes([{ fieldCode: 'user.email', value: '', rules: [new RequiredRule(), ...rules] }], ['user.email.required']);
+    expect(Validator.validate([{ fieldCode: 'user.email', value: '', rules }])).toBeUndefined();
+    expect(Validator.validate([{ fieldCode: 'user.email', value: null, rules }])).toBeUndefined();
+    expectCodes([{ fieldCode: 'user.email', value: 'ana', rules }], ['user.email.invalid.email', 'user.email.min.length']);
   });
 
   it('termina sem retorno quando não há campos ou regras', () => {
@@ -79,7 +88,7 @@ describe('Validator', () => {
       [
         { fieldCode: 'user.id', value: null, rules: [required] },
         { fieldCode: 'user.name', value: 'Al', rules: [required, new MinLengthRule(3)] },
-        { fieldCode: 'user.email', value: '', rules: [required, new EmailRule()] },
+        { fieldCode: 'user.email', value: 'ana', rules: [required, new MinLengthRule(6), new EmailRule()] },
         { fieldCode: 'user.description', value: 'Texto longo', rules: [new MaxLengthRule(5)] },
         { fieldCode: 'user.active', value: false, rules: [required] },
         { fieldCode: 'user.birthDate', value: '2024-02-29', rules: [new DateRule()] },
@@ -88,11 +97,10 @@ describe('Validator', () => {
       [
         'user.id.required',
         'user.name.min.length',
-        'user.email.required',
+        'user.email.min.length',
         'user.email.invalid.email',
         'user.description.max.length',
         'user.city.required',
-        'user.city.min.length',
       ],
     );
   });
