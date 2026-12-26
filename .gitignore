@@ -1,6 +1,5 @@
-# Junction (link de diretório do Windows) para .agents/skills/config-project-fullstack.
-# A fonte versionada é .agents/skills; recrie o link após clonar:
-#   New-Item -ItemType Junction -Path .claude\skills\config-project-fullstack -Target "$PWD\.agents\skills\config-project-fullstack"
+# Junctions (links de diretório do Windows) para as skills em D:\Projetos\repositorio-skills\skills.
+# Recrie os links após clonar (veja "Usar as skills" no README.md):
+#   New-Item -ItemType Junction -Path .claude\skills\config-project-fullstack -Target "D:\Projetos\repositorio-skills\skills\config-project-fullstack"
 .claude/skills/config-project-fullstack
-# Junction para .agents/skills/config-new-module (recrie como acima, trocando o nome).
 .claude/skills/config-new-module

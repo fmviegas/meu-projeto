@@ -81,7 +81,7 @@ Por enquanto, os dois só devolvem uma mensagem padrão: ainda não há login ne
 
 ### Criar um módulo
 
-1. Use a skill [`config-new-module`](../.agents/skills/config-new-module/README.md) no Claude Code:
+1. Use a skill [`config-new-module`](../../repositorio-skills/skills/config-new-module/README.md) no Claude Code:
 
    ```
    cria o módulo billing com o namespace @meu-projeto

@@ -1,12 +1,10 @@
 # meu-projeto
 
-Este repositório tem duas coisas: **skills do Claude Code** que criam projetos fullstack com Next.js e NestJS, e um **projeto criado com elas**.
+Este repositório tem um **projeto criado com as skills do Claude Code** [`config-project-fullstack`](../repositorio-skills/skills/config-project-fullstack/README.md) e [`config-new-module`](../repositorio-skills/skills/config-new-module/README.md). As skills moram no repositório [`repositorio-skills`](../repositorio-skills/README.md), em `D:\Projetos\repositorio-skills`.
 
 | Pasta | O que é |
 |---|---|
 | [`meu-projeto/`](meu-projeto/README.md) | O projeto: Next.js, NestJS e os módulos `auth` e `reports` |
-| [`.agents/skills/config-project-fullstack/`](.agents/skills/config-project-fullstack/README.md) | Skill que cria um projeto do zero |
-| [`.agents/skills/config-new-module/`](.agents/skills/config-new-module/README.md) | Skill que cria um módulo num projeto existente |
 
 ## Rodar o projeto
 
@@ -14,12 +12,12 @@ Entre em `meu-projeto/` e siga o [README dele](meu-projeto/README.md#como-rodar)
 
 ## Usar as skills
 
-O Claude Code procura skills em `.claude/skills`, que não vai para o git. Depois de clonar, crie os links no PowerShell, a partir da raiz do repositório:
+O Claude Code procura skills em `.claude/skills`, que não vai para o git. Depois de clonar, crie os links para o `repositorio-skills` no PowerShell, a partir da raiz deste repositório:
 
 ```powershell
 New-Item -ItemType Directory -Force -Path .claude\skills
 foreach ($skill in 'config-project-fullstack', 'config-new-module') {
-    New-Item -ItemType Junction -Path ".claude\skills\$skill" -Target "$PWD\.agents\skills\$skill"
+    New-Item -ItemType Junction -Path ".claude\skills\$skill" -Target "D:\Projetos\repositorio-skills\skills\$skill"
 }
 ```
 
