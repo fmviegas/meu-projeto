@@ -1,4 +1,4 @@
-/** Gera o hash da senha. A implementação (Argon2, scrypt...) fica no backend. */
+/** Gera o hash da senha. No backend, quem implementa é o `PasswordHasher` do `@nestjs/authentication` (scrypt). */
 export interface PasswordHasher {
   /**
    * Tem de considerar a senha inteira, de até 128 caracteres. O bcrypt puro não serve: ele ignora

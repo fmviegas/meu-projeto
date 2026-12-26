@@ -82,7 +82,7 @@ Módulos atuais:
 | `auth` | `@meu-projeto/auth` | http://localhost:4000/auth |
 | `reports` | `@meu-projeto/reports` | http://localhost:4000/reports |
 
-O `auth` já tem a entidade `User` e o caso de uso `RegisterUser` (em `modules/auth/src/user`), ainda sem banco nem endpoint. No backend, os dois módulos só devolvem uma mensagem padrão: ainda não há login nem relatórios.
+O `auth` já tem a entidade `User` e o caso de uso `RegisterUser` (em `modules/auth/src/user`), e o backend já gera o hash da senha (scrypt, pelo `@nestjs/authentication`). Ainda faltam o banco e o endpoint de cadastro. No backend, os dois módulos só devolvem uma mensagem padrão: ainda não há login nem relatórios.
 
 ### Criar um módulo
 
