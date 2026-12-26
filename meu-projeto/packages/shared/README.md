@@ -1,11 +1,48 @@
 # @meu-projeto/shared
 
-Pacote de infraestrutura usado pelos módulos e pelo backend: classes de erro e o validador de campos.
+Pacote de infraestrutura usado pelos módulos e pelo backend: a entidade base, classes de erro e o validador de campos.
 
 ```bash
 npm run build   # compila para dist/
 npm test        # testes (Jest)
 ```
+
+## Entidade base
+
+Toda entidade da aplicação estende `Entity`. Os dados vêm numa interface que estende `EntityProps`:
+
+```ts
+import { EmailRule, Entity, RequiredRule, Validator, type EntityProps } from '@meu-projeto/shared';
+
+interface UserProps extends EntityProps {
+  readonly name: string;
+  readonly email: string;
+}
+
+export class User extends Entity<UserProps> {
+  constructor(props: UserProps) {
+    super(props);
+  }
+
+  get name(): string {
+    return this.props.name;
+  }
+
+  protected validate(): void {
+    Validator.validate([
+      { fieldCode: 'user.name', value: this.props.name, rules: [new RequiredRule()] },
+      { fieldCode: 'user.email', value: this.props.email, rules: [new RequiredRule(), new EmailRule()] },
+    ]);
+  }
+}
+```
+
+- **id:** UUID em texto. Se não for informado, a entidade gera um UUID versão 4 (biblioteca `uuid`). Um id informado tem de ser um UUID, de qualquer versão; se não for, o construtor lança `ValidationException` com `entity.id.invalid.uuid`.
+- **validate():** o construtor da base chama `validate()`, então uma entidade criada é sempre válida. Leia os dados de `this.props`: os campos declarados na classe concreta ainda não existem quando `validate()` roda.
+- **props:** congelados (`Object.freeze`), não podem ser alterados depois da criação. Exponha cada campo com um getter.
+- **equals(outra):** verdadeiro quando as duas entidades são da mesma classe e têm o mesmo id. Os outros campos não importam.
+
+O shared usa o `uuid` 11, a última versão que também é distribuída em CommonJS. A partir da 12, o `uuid` é só ESM, e o Jest dos pacotes (em CommonJS) não o carrega sem a flag experimental `--experimental-vm-modules`.
 
 ## Erros
 
@@ -63,7 +100,7 @@ Ao escrever uma regra nova, comece o `validate` com `if (isEmpty(value)) return 
 | `EmailRule` | `invalid.email` | Endereço ASCII com domínio contendo ponto |
 | `UrlRule({ protocols? })` | `invalid.url` | URL absoluta com host. Por padrão só `http` e `https` |
 | **Senha** | | |
-| `StrongPasswordRule(opções?)` | `password.min.length`, `password.max.length`, `password.uppercase`, `password.lowercase`, `password.digit`, `password.symbol` | Por padrão: de 8 a 128 caracteres, com maiúscula, minúscula, número e símbolo. Devolve a primeira exigência que falhar. Opções: `minLength`, `maxLength` e `uppercase`, `lowercase`, `digit`, `symbol` (`false` desliga) |
+| `StrongPasswordRule(opções?)` | `min.length`, `max.length`, `missing.uppercase`, `missing.lowercase`, `missing.digit`, `missing.symbol` | Por padrão: de 8 a 128 caracteres, com maiúscula, minúscula, número e símbolo. Devolve a primeira exigência que falhar. Opções: `minLength`, `maxLength` e `uppercase`, `lowercase`, `digit`, `symbol` (`false` desliga) |
 | **Documentos brasileiros** | | |
 | `CpfRule` | `invalid.cpf` | Dígitos verificadores corretos, com máscara (`529.982.247-25`) ou sem |
 | `CnpjRule` | `invalid.cnpj` | Numérico ou alfanumérico (`12.ABC.345/01DE-35`), com máscara ou sem |

@@ -14,8 +14,9 @@ export interface StrongPasswordOptions {
 /**
  * Senha forte. Por padrão: de 8 a 128 caracteres, com letra maiúscula, letra minúscula,
  * número e símbolo (qualquer caractere que não seja letra, número ou espaço).
- * Devolve o código da primeira exigência que falhar, nesta ordem: password.min.length,
- * password.max.length, password.uppercase, password.lowercase, password.digit, password.symbol.
+ * Devolve o código da primeira exigência que falhar, nesta ordem: min.length, max.length,
+ * missing.uppercase, missing.lowercase, missing.digit, missing.symbol. O nome do campo entra no
+ * fullCode: user.password.missing.digit.
  */
 export class StrongPasswordRule implements ValidationRule {
   private readonly checks: ReadonlyArray<readonly [string, (value: string) => boolean]>;
@@ -31,13 +32,13 @@ export class StrongPasswordRule implements ValidationRule {
     checkBounds(minLength, maxLength);
 
     const checks: Array<readonly [string, (value: string) => boolean]> = [
-      ['password.min.length', value => value.length >= minLength],
-      ['password.max.length', value => value.length <= maxLength],
+      ['min.length', value => value.length >= minLength],
+      ['max.length', value => value.length <= maxLength],
     ];
-    if (uppercase) checks.push(['password.uppercase', value => /\p{Lu}/u.test(value)]);
-    if (lowercase) checks.push(['password.lowercase', value => /\p{Ll}/u.test(value)]);
-    if (digit) checks.push(['password.digit', value => /\p{Nd}/u.test(value)]);
-    if (symbol) checks.push(['password.symbol', value => /[^\p{L}\p{N}\s]/u.test(value)]);
+    if (uppercase) checks.push(['missing.uppercase', value => /\p{Lu}/u.test(value)]);
+    if (lowercase) checks.push(['missing.lowercase', value => /\p{Ll}/u.test(value)]);
+    if (digit) checks.push(['missing.digit', value => /\p{Nd}/u.test(value)]);
+    if (symbol) checks.push(['missing.symbol', value => /[^\p{L}\p{N}\s]/u.test(value)]);
     this.checks = checks;
   }
 

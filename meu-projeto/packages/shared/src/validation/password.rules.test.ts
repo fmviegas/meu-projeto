@@ -11,26 +11,26 @@ describe('StrongPasswordRule', () => {
   });
 
   it('devolve o código da primeira exigência que falhar', () => {
-    expect(rule.validate('Aa1!')).toBe('password.min.length');
-    expect(rule.validate(`Aa1!${'x'.repeat(125)}`)).toBe('password.max.length');
-    expect(rule.validate('senha#123')).toBe('password.uppercase');
-    expect(rule.validate('SENHA#123')).toBe('password.lowercase');
-    expect(rule.validate('Senha#abc')).toBe('password.digit');
-    expect(rule.validate('Senha 123')).toBe('password.symbol');
+    expect(rule.validate('Aa1!')).toBe('min.length');
+    expect(rule.validate(`Aa1!${'x'.repeat(125)}`)).toBe('max.length');
+    expect(rule.validate('senha#123')).toBe('missing.uppercase');
+    expect(rule.validate('SENHA#123')).toBe('missing.lowercase');
+    expect(rule.validate('Senha#abc')).toBe('missing.digit');
+    expect(rule.validate('Senha 123')).toBe('missing.symbol');
     expect(rule.validate(12345678)).toBe('invalid.password');
   });
 
   it('reconhece letras acentuadas como maiúsculas e minúsculas', () => {
     expect(rule.validate('ÇÃO#1234a')).toBeNull();
-    expect(rule.validate('ção#1234')).toBe('password.uppercase');
+    expect(rule.validate('ção#1234')).toBe('missing.uppercase');
   });
 
   it('permite ajustar o tamanho e desligar exigências', () => {
     const pin = new StrongPasswordRule({ minLength: 4, maxLength: 6, uppercase: false, lowercase: false, symbol: false });
     expect(pin.validate('1234')).toBeNull();
-    expect(pin.validate('123')).toBe('password.min.length');
-    expect(pin.validate('1234567')).toBe('password.max.length');
-    expect(pin.validate('abcd')).toBe('password.digit');
+    expect(pin.validate('123')).toBe('min.length');
+    expect(pin.validate('1234567')).toBe('max.length');
+    expect(pin.validate('abcd')).toBe('missing.digit');
 
     const relaxed = new StrongPasswordRule({ minLength: 12, digit: false, symbol: false });
     expect(relaxed.validate('SenhaSemNumero')).toBeNull();
