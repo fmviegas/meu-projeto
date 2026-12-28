@@ -6,6 +6,9 @@
 .claude/skills/config-shared
 .claude/skills/config-prisma
 .claude/skills/config-auth
+.claude/skills/config-frontend
+.claude/skills/config-specs
+.claude/skills/config-users
 .claude/skills/backend-prisma-tables
 .claude/skills/backend-prisma-repository
 .claude/skills/module-entity
@@ -13,6 +16,7 @@
 .claude/skills/shared-validation-rule
 .claude/skills/backend-nest-provider
 .claude/skills/backend-nest-controller
+.claude/skills/frontend-crud
 
 # Projeto de referência e backup: ficam só nesta máquina.
 /projeto/
