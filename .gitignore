@@ -4,11 +4,14 @@
 .claude/skills/config-project-fullstack
 .claude/skills/config-new-module
 .claude/skills/config-shared
+.claude/skills/config-sql
 .claude/skills/config-prisma
 .claude/skills/config-auth
 .claude/skills/config-frontend
 .claude/skills/config-specs
 .claude/skills/config-users
+.claude/skills/backend-sql-tables
+.claude/skills/backend-sql-repository
 .claude/skills/backend-prisma-tables
 .claude/skills/backend-prisma-repository
 .claude/skills/module-entity
