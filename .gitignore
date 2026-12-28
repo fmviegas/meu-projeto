@@ -20,6 +20,7 @@
 .claude/skills/backend-nest-provider
 .claude/skills/backend-nest-controller
 .claude/skills/frontend-crud
+.claude/skills/frontend-dashboard
 # Skills de Python, em D:\Projetos\repositorio-skills-python\skills.
 .claude/skills/py-*
 
