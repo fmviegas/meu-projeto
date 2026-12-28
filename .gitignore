@@ -17,6 +17,8 @@
 .claude/skills/backend-nest-provider
 .claude/skills/backend-nest-controller
 .claude/skills/frontend-crud
+# Skills de Python, em D:\Projetos\repositorio-skills-python\skills.
+.claude/skills/py-*
 
 # Projeto de referência e backup: ficam só nesta máquina.
 /projeto/
